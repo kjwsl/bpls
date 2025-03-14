@@ -1,0 +1,13 @@
+cc_binary {
+    name: "android.hardware.sensers-service.example",
+    vendor: true,
+    srcs: [
+        "example.cpp",
+    ],
+    local_include_dirs: [
+        ".",
+    ],
+    shared_libs: [
+        "android.hardware.sensors-service",
+    ],
+}
