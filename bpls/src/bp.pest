@@ -1,0 +1,12 @@
+android_bp = { SOI ~ module* ~ EOI }
+module = { ident ~ "{" ~ property* ~ "}" }
+property = { ((value_pair | list | dict) ~ ","?)+ }
+
+value_pair = { ident ~ ":" ~ quoted_string }
+list = { ident ~ ":" ~ "[" ~ (quoted_string ~ ","?)* ~ "]" }
+dict = { ident ~ ":" ~ "{" ~ property* ~ "}" }
+
+ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-" )* }
+quoted_string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+
+WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" }
