@@ -85,7 +85,7 @@ fn parse_bp(pair: pest_it::Pair<Rule>) -> Result<Spanned<TokenType>, String> {
 
             let ident_pair = inner_pairs.next().expect("Failed to get the ident");
             let name = Spanned::new(
-                Ident(ident_pair.as_str().to_string().into()),
+                Ident(ident_pair.as_str().to_string()),
                 ident_pair.as_span().into(),
             );
 
@@ -161,14 +161,17 @@ fn parse_bp(pair: pest_it::Pair<Rule>) -> Result<Spanned<TokenType>, String> {
                     Ok(Spanned::new(value.into(), value_pair_span))
                 }
                 Rule::Number => {
-                    let value = value_pair
-                        .as_str()
-                        .parse::<u32>()
-                        .expect("Failed to parse the number");
-                    Ok(Spanned::new(
-                        ValueType::Number(value).into(),
-                        value_pair_span,
-                    ))
+                    if let Ok(value) = value_pair.as_str().trim().parse::<u32>() {
+                        Ok(Spanned::new(
+                            ValueType::Number(value).into(),
+                            value_pair_span,
+                        ))
+                    } else {
+                        Err(format!(
+                            "Failed to parse the number: {:?}",
+                            value_pair.as_str()
+                        ))
+                    }
                 }
                 Rule::Bool => {
                     let value = value_pair

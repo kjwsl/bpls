@@ -4,8 +4,10 @@ use tokio::sync::RwLock;
 use tower_lsp::{
     jsonrpc,
     lsp_types::{
-        self, DidChangeTextDocumentParams, DidOpenTextDocumentParams, Hover, HoverContents,
-        HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, MarkedString, MessageType, Position, Range, ServerInfo, Url,
+        self,
+        DidChangeTextDocumentParams, DidOpenTextDocumentParams, Hover, HoverContents, HoverParams,
+        HoverProviderCapability, InitializeParams, InitializeResult, MarkedString, MessageType,
+        Position, Range, ServerInfo, Url,
     },
 };
 
@@ -60,7 +62,7 @@ impl tower_lsp::LanguageServer for Backend {
     }
 
     async fn shutdown(&self) -> jsonrpc::Result<()> {
-        todo!()
+        Ok(())
     }
 
     async fn hover(&self, params: HoverParams) -> jsonrpc::Result<Option<Hover>> {
@@ -185,10 +187,10 @@ impl tower_lsp::LanguageServer for Backend {
                 self.client
                     .log_message(
                         MessageType::ERROR,
-                        format!("Error parsing BUILD file: {:?}", e),
+                        format!("Error parsing bp file: {:?}", e),
                     )
                     .await;
-                eprintln!("Error parsing BUILD file: {:?}", e);
+                eprintln!("Error parsing bp file: {:?}", e);
                 return;
             }
         };
@@ -197,6 +199,21 @@ impl tower_lsp::LanguageServer for Backend {
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         let uri = params.text_document.uri;
-        todo!()
+        let text = params.content_changes[0].text.clone();
+        match parse_bp_file(&text) {
+            Ok(bp) => {
+                self.documents.write().await.insert(uri, (text, bp));
+            }
+            Err(e) => {
+                self.client
+                    .log_message(
+                        MessageType::ERROR,
+                        format!("Error parsing bp file: {:?}", e),
+                    )
+                    .await;
+                eprintln!("Error parsing bp file: {:?}", e);
+            }
+        }
+        // self.client.log_message(MessageType::WARNING, format!("{:#?}", params.content_changes[0].)).await;
     }
 }
