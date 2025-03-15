@@ -130,7 +130,7 @@ fn parse_bp(pair: pest_it::Pair<Rule>) -> Result<Spanned<TokenType>, String> {
             let mut inner_pairs = pair.into_inner();
             let ident_pair = inner_pairs.next().expect("Failed to get the ident");
             let name = Spanned::new(
-                Ident(ident_pair.as_str().to_string().into()),
+                Ident(ident_pair.as_str().to_string()),
                 ident_pair.as_span().into(),
             );
 
@@ -254,38 +254,46 @@ pub fn find_by_position(token: Spanned<&TokenType>, offset: usize) -> Option<Spa
             None
         }
         TokenType::Module(module) => {
-            let properties = module.properties;
-            for prop in properties {
-                let span = prop.span;
-                let prop = prop.unwrap();
-                if let Some(token) = find_by_position(Spanned::new(&prop.into(), span), offset) {
-                    return Some(token);
+            let name = module.name.as_ref();
+            let properties = &module.properties;
+
+            if name.contains(offset) {
+                Some(Spanned::new(TokenType::Module(module), span))
+            } else {
+                for prop in properties {
+                    let span = prop.span;
+                    let prop = prop.clone().unwrap();
+                    if let Some(token) = find_by_position(Spanned::new(&prop.into(), span), offset)
+                    {
+                        return Some(token);
+                    }
                 }
+                None
             }
-            None
         }
         TokenType::Property(prop) => {
-            let name = prop.name;
-            let value = prop.value;
+            let name = prop.name.as_ref();
+            let value = prop.value.clone();
 
-            if let Some(token) =
-                find_by_position(Spanned::new(&name.node.into(), name.span), offset)
-            {
-                Some(token)
+            if name.contains(offset) {
+                Some(Spanned::new(TokenType::Property(prop), span))
+            } else if value.contains(offset) {
+                Some(value.map(TokenType::Value))
             } else {
-                find_by_position(Spanned::new(&value.node.into(), value.span), offset)
+                None
             }
         }
         TokenType::Variable(variable) => {
-            let name = variable.name;
-            let value = variable.value;
-
-            if let Some(token) =
-                find_by_position(Spanned::new(&name.node.into(), name.span), offset)
-            {
-                Some(token)
+            let name = variable.name.as_ref();
+            if name.contains(offset) {
+                Some(Spanned::new(TokenType::Variable(variable), span))
             } else {
-                find_by_position(Spanned::new(&value.node.into(), value.span), offset)
+                let value = variable.value;
+                if value.contains(offset) {
+                    Some(value.map(TokenType::Value))
+                } else {
+                    None
+                }
             }
         }
         TokenType::Ident(ident) => {
@@ -314,13 +322,15 @@ pub fn position_to_offset(content: &str, row: usize, col: usize) -> usize {
 pub fn offset_to_position(content: &str, mut offset: usize) -> (usize, usize) {
     let mut row = 0;
     let mut col = 0;
-    for (i, line) in content.lines().enumerate() {
-        if offset < line.len() {
+    let mut lines = content.lines().enumerate().peekable();
+    while let Some((i, line)) = lines.next() {
+        let line_len = line.len();
+        if offset <= line_len || lines.peek().is_none() {
             row = i;
             col = offset;
-            break;
+            return (row, col);
         }
-        offset -= line.len() + 1;
+        offset = offset.saturating_sub(line_len + 1);
     }
     (row, col)
 }

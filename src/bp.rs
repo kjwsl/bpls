@@ -5,20 +5,19 @@ use tower_lsp::{
     jsonrpc,
     lsp_types::{
         self, DidChangeTextDocumentParams, DidOpenTextDocumentParams, Hover, HoverContents,
-        HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, MarkedString,
-        MessageType, NumberOrString, Position, Range, ServerInfo, Url,
-        VersionedTextDocumentIdentifier,
+        HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, MarkedString, MessageType, Position, Range, ServerInfo, Url,
     },
 };
 
 use crate::parse::{
-    ast_type::{AndroidBp, Spanned, TokenType},
+    ast_type::{AndroidBp, Spanned, TokenType, ValueType},
     parser::{find_by_position, offset_to_position, parse_bp_file, position_to_offset},
 };
 
+type DocumentMap = HashMap<Url, (String, Spanned<AndroidBp>)>;
 pub struct Backend {
     client: tower_lsp::Client,
-    documents: Arc<RwLock<HashMap<Url, (String, Spanned<AndroidBp>)>>>,
+    documents: Arc<RwLock<DocumentMap>>,
 }
 
 impl Backend {
@@ -74,26 +73,102 @@ impl tower_lsp::LanguageServer for Backend {
             let span = bp.span;
             let bp = bp.clone().unwrap();
             if let Some(spanned_token) = find_by_position(Spanned::new(&bp.into(), span), offset) {
-                if let TokenType::Ident(ident) = spanned_token.node {
-                    let start = offset_to_position(doc, spanned_token.span.start);
-                    let end = offset_to_position(doc, spanned_token.span.end);
+                let start = offset_to_position(doc, spanned_token.span.start);
+                let end = offset_to_position(doc, spanned_token.span.end);
+                let range = Range {
+                    start: Position {
+                        line: start.0 as u32,
+                        character: start.1 as u32,
+                    },
+                    end: lsp_types::Position {
+                        line: end.0 as u32,
+                        character: end.1 as u32,
+                    },
+                };
 
-                    let hover = Hover {
-                        contents: HoverContents::Scalar(MarkedString::String(ident.0)),
-                        range: Some(Range {
-                            start: Position {
-                                line: start.0 as u32,
-                                character: start.1 as u32,
-                            },
-                            end: lsp_types::Position {
-                                line: end.0 as u32,
-                                character: end.1 as u32,
-                            },
-                        }),
-                    };
+                let contents = match spanned_token.node {
+                    TokenType::Module(module) => {
+                        let mut content = Vec::new();
+                        let name = module.name.node.0;
+                        content.push(MarkedString::String(name.clone()));
+                        content.push(MarkedString::String("A module".to_string()));
+                        match name.as_str() {
+                            "cc_binary" => {
+                                content
+                                    .push(MarkedString::String("A C++ binary target".to_string()));
+                            }
+                            "cc_library_shared" => {
+                                content.push(MarkedString::String(
+                                    "A shared C++ library target".to_string(),
+                                ));
+                            }
+                            _ => {}
+                        }
+                        HoverContents::Array(content)
+                    }
+                    TokenType::Variable(var) => {
+                        let mut content = Vec::new();
+                        let name = var.name.node.0;
+                        content.push(MarkedString::String(name.clone()));
+                        content.push(MarkedString::String("A variable".to_string()));
+                        match var.value.node {
+                            ValueType::String(value) => {
+                                content.push(MarkedString::String(format!(
+                                    "`{} = \"{}\"`",
+                                    name, value
+                                )));
+                            }
+                            ValueType::Bool(value) => {
+                                content
+                                    .push(MarkedString::String(format!("`{} = {}`", name, value)));
+                            }
+                            ValueType::Number(value) => {
+                                content
+                                    .push(MarkedString::String(format!("`{} = {}`", name, value)));
+                            }
+                            _ => {}
+                        }
+                        HoverContents::Array(content)
+                    }
+                    TokenType::Property(prop) => {
+                        let mut content = Vec::new();
+                        let name = prop.name.node.0;
+                        content.push(MarkedString::String(name.clone()));
+                        content.push(MarkedString::String("A property".to_string()));
+                        match prop.value.node {
+                            ValueType::String(value) => {
+                                content.push(MarkedString::String(format!(
+                                    "`{} = \"{}\"`",
+                                    name, value
+                                )));
+                            }
+                            ValueType::Bool(value) => {
+                                content
+                                    .push(MarkedString::String(format!("`{} = {}`", name, value)));
+                            }
+                            ValueType::Number(value) => {
+                                content
+                                    .push(MarkedString::String(format!("`{} = {}`", name, value)));
+                            }
+                            _ => {}
+                        }
+                        HoverContents::Array(content)
+                    }
+                    TokenType::Ident(ident) => {
+                        let mut content = Vec::new();
+                        content.push(MarkedString::String(ident.0.clone()));
+                        content.push(MarkedString::String("An identifier".to_string()));
+                        HoverContents::Array(content)
+                    }
+                    _ => {
+                        return Ok(None);
+                    }
+                };
 
-                    return Ok(Some(hover));
-                }
+                return Ok(Some(Hover {
+                    contents,
+                    range: Some(range),
+                }));
             }
         }
 

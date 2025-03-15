@@ -234,7 +234,7 @@ impl<T> Spanned<T> {
 
     pub fn unwrap(self) -> T {
         self.node
-    } 
+    }
 
     pub fn map<U, F: FnOnce(T) -> U>(self, f: F) -> Spanned<U> {
         Spanned {
