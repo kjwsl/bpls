@@ -1,19 +1,19 @@
-android_bp = { SOI ~ (module | variable)* ~ EOI }
-module     = { ident ~ "{" ~ ( property ~ ","?)* ~ "}" }
-property   = { ident ~ ":" ~ value }
+AndroidBp = { SOI ~ (Module | Variable)* ~ EOI }
+Module     = { Ident ~ "{" ~ ( Property ~ ","?)* ~ "}" }
+Property   = { Ident ~ ":" ~ Value }
 
-variable = { ident ~ "=" ~ value }
+Variable = { Ident ~ "=" ~ Value }
 
-value = { string | bool | number | list | dict | ident }
+Value = { String | Bool | Number | List | Dict | Ident }
 
-list = { "[" ~ (value ~ ","?)* ~ "]" }
-dict = { "{" ~ (ident ~ ":" ~ value ~ ","?)* ~ "}" }
+List = { "[" ~ (Value ~ ","?)* ~ "]" }
+Dict = { "{" ~ (Ident ~ ":" ~ Value ~ ","?)* ~ "}" }
 
-string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
-bool   = { "true" | "false" }
-number = { ASCII_DIGIT+ }
+String = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+Bool   = { "true" | "false" }
+Number = { ASCII_DIGIT+ }
 
-ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-")* }
+Ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-")* }
 
 WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" | "\t" }
 COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
