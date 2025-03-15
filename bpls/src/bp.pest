@@ -1,5 +1,5 @@
 android_bp = { SOI ~ (module | variable)* ~ EOI }
-module     = { ident ~ "{" ~ property* ~ "}" }
+module     = { ident ~ "{" ~ ( property ~ ","?)* ~ "}" }
 property   = { ident ~ ":" ~ value }
 
 variable = { ident ~ "=" ~ value }
