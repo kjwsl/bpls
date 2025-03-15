@@ -1,17 +1,19 @@
-android_bp = { SOI ~ module* ~ EOI }
-module = { ident ~ "{" ~ property* ~ "}" }
-property = { ((value_pair | list | dict) ~ ","?)+ }
+android_bp = { SOI ~ (module | variable)* ~ EOI }
+module     = { ident ~ "{" ~ property* ~ "}" }
+property   = { ident ~ ":" ~ value }
 
-value_pair = { ident ~ ":" ~ value }
-list = { ident ~ ":" ~ "[" ~ (string ~ ","?)* ~ "]" }
-dict = { ident ~ ":" ~ "{" ~ property* ~ "}" }
+variable = { ident ~ "=" ~ value }
 
-ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-" )* }
+value = { string | bool | number | list | dict | ident }
 
-value = { string | bool | number }
+list = { "[" ~ (value ~ ","?)* ~ "]" }
+dict = { "{" ~ (ident ~ ":" ~ value ~ ","?)* ~ "}" }
+
 string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
-bool = { "true" | "false" }
+bool   = { "true" | "false" }
 number = { ASCII_DIGIT+ }
+
+ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-")* }
 
 WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" | "\t" }
 COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
