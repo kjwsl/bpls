@@ -9,7 +9,7 @@ use pest::iterators as pest_it;
 use super::ast_type::AstType;
 
 #[derive(Parser)]
-#[grammar = "bp.pest"]
+#[grammar = "parse/grammar.pest"]
 pub struct BpParser;
 
 macro_rules! debug {
