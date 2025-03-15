@@ -1,9 +1,9 @@
+sensors_src = [ "Sensors.cpp", "Sensor.cpp" ]
+
 cc_binary {
     name: "android.hardware.sensers-service.example",
     vendor: true,
-    srcs: [
-        "example.cpp",
-    ],
+    srcs: sensors_src,
     local_include_dirs: [
         ".",
     ],
