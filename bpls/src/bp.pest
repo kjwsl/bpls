@@ -14,3 +14,4 @@ bool = { "true" | "false" }
 number = { ASCII_DIGIT+ }
 
 WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" | "\t" }
+COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
