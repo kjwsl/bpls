@@ -13,4 +13,4 @@ string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
 bool = { "true" | "false" }
 number = { ASCII_DIGIT+ }
 
-WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" }
+WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" | "\t" }
