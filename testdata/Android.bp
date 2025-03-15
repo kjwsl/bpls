@@ -1,0 +1,26 @@
+sensors_src = [ "Sensors.cpp", "Sensor.cpp" ]
+
+cc_binary {
+    name: "android.hardware.sensers-service.example",
+    vendor: true,
+    srcs: [ "main.cpp" ],
+    local_include_dirs: [
+        ".",
+    ],
+    shared_libs: [
+        "android.hardware.sensors-impl",
+    ],
+}
+
+cc_library_shared {
+    name: "android.hardware.sensors-impl",
+    vendor: true,
+    srcs: sensors_src,
+    local_include_dirs: [
+        ".",
+    ],
+    shared_libs: [
+        "libutils",
+        "libbinder",
+    ],
+}

@@ -1,0 +1,19 @@
+AndroidBp = { SOI ~ (Module | Variable)* ~ EOI }
+Module     = { Ident ~ "{" ~ ( Property ~ ","?)* ~ "}" }
+Property   = { Ident ~ ":" ~ Value }
+
+Variable = { Ident ~ "=" ~ Value }
+
+Value = { String | Bool | Number | List | Dict | Ident }
+
+List = { "[" ~ (Value ~ ","?)* ~ "]" }
+Dict = { "{" ~ (Ident ~ ":" ~ Value ~ ","?)* ~ "}" }
+
+String = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+Bool   = { "true" | "false" }
+Number = { ASCII_DIGIT+ }
+
+Ident = { ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_" | "-")* }
+
+WHITESPACE = _{ " " | "\r" | "\r\n" | "\n" | "\t" }
+COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }

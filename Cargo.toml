@@ -4,4 +4,8 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-nom = "8.0"
+tower-lsp = "0.20"
+tokio = { version = "1", features = ["full"] }
+
+pest = "2.7"
+pest_derive = "2.7"
