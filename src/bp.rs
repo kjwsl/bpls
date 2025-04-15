@@ -820,132 +820,162 @@ impl tower_lsp::LanguageServer for Backend {
         let uri = params.text_document.uri;
         
         if let Some((doc, bp)) = self.documents.read().await.get(&uri) {
-            let mut tokens = Vec::new();
-            let bp_node = bp.node.clone();
+            let lines: Vec<&str> = doc.lines().collect();
+            let token_types = [
+                SemanticTokenType::KEYWORD,    // 0: Module types
+                SemanticTokenType::PROPERTY,   // 1: Property names
+                SemanticTokenType::STRING,     // 2: String literals
+                SemanticTokenType::NUMBER,     // 3: Number literals
+                SemanticTokenType::TYPE,       // 4: Boolean literals
+                SemanticTokenType::VARIABLE,   // 5: Variables
+            ];
             
-            // Track the last line and character for delta calculation
-            let mut prev_line = 0;
-            let mut prev_char = 0;
+            // Collect all module types for highlighting
+            let mut module_types = vec![
+                "cc_binary", "cc_library", "cc_library_shared", "cc_library_static", 
+                "android_app", "java_library", "prebuilt_etc", "android_library",
+                "cc_test", "cc_defaults", "filegroup", "apex", "android_app_certificate",
+                "sh_binary", "cc_genrule", "genrule", "java_test", "java_defaults",
+                "soong_namespace", "java_library_static", "python_binary_host"
+            ];
             
-            // Helper to add tokens
-            let mut add_token = |start: usize, end: usize, token_type: u32| {
-                // Get the positions
-                let start_pos = offset_to_position(doc, start);
-                let end_pos = offset_to_position(doc, end);
-                
-                // Calculate length in characters (not bytes)
-                let length = if start_pos.0 == end_pos.0 {
-                    // Same line, just subtract characters
-                    end_pos.1 - start_pos.1
-                } else {
-                    // Multi-line token, get text length directly
-                    doc[start..end].chars().count()
-                };
-                
-                // Calculate deltas
-                let delta_line = if tokens.is_empty() {
-                    start_pos.0 as u32 // First token uses absolute line
-                } else {
-                    start_pos.0 as u32 - prev_line
-                };
-                
-                let delta_start = if delta_line == 0 {
-                    // Same line as previous token
-                    start_pos.1 as u32 - prev_char
-                } else {
-                    // New line
-                    start_pos.1 as u32
-                };
-                
-                // Update previous positions for next token
-                prev_line = start_pos.0 as u32;
-                prev_char = start_pos.1 as u32 + length as u32;
-                
-                // Add the token
-                tokens.push(SemanticToken {
-                    delta_line,
-                    delta_start,
-                    length: length as u32,
-                    token_type,
-                    token_modifiers_bitset: 0,
-                });
-            };
+            // First, collect all tokens in absolute position
+            let mut all_tokens = Vec::new();
             
-            // Process all modules
-            for module in bp_node.modules.iter() {
-                // Module name token
-                let mod_name = &module.node.name;
-                add_token(mod_name.span.start, mod_name.span.end, 0); // KEYWORD
+            // Create a simple buffer-based tokenizer focused on module types
+            for (line_idx, line) in lines.iter().enumerate() {
+                // Tokenize each line
+                let trimmed_line = line.trim_start();
+                let indent = line.len() - trimmed_line.len();
                 
-                // Process module properties
-                for prop in &module.node.properties {
-                    // Property name token
-                    let prop_name = &prop.node.name;
-                    let prop_name_start = prop_name.span.start;
-                    let prop_name_end = prop_name.span.end;
-                    
-                    // Find the colon after the property name
-                    let mut with_colon_end = prop_name_end;
-                    for i in prop_name_end..std::cmp::min(prop_name_end + 3, doc.len()) {
-                        if let Some(':') = doc[i..].chars().next() {
-                            with_colon_end = i + 1; // Include the colon
-                            break;
+                // Simple (but effective) heuristic: module names are at the start of a line
+                // and followed by a space or open brace
+                for module_type in &module_types {
+                    if trimmed_line.starts_with(module_type) {
+                        let next_char_idx = module_type.len();
+                        if next_char_idx < trimmed_line.len() {
+                            let next_char = trimmed_line.chars().nth(next_char_idx).unwrap();
+                            if next_char == ' ' || next_char == '{' {
+                                // This is a module type!
+                                all_tokens.push((
+                                    line_idx,              // line
+                                    indent,                // start character
+                                    module_type.len(),     // length
+                                    0                      // token type (KEYWORD)
+                                ));
+                            }
                         }
                     }
-                    
-                    // Add property name token
-                    add_token(prop_name_start, with_colon_end, 1); // PROPERTY
-                    
-                    // Property value token
-                    let prop_value = &prop.node.value;
-                    let value_type = match prop_value.node {
-                        ValueType::String(_) => 2, // STRING
-                        ValueType::Number(_) => 3, // NUMBER
-                        ValueType::Bool(_) => 4, // TYPE (for boolean)
-                        ValueType::List(_) => 2, // STRING 
-                        _ => 2, // Default to STRING
-                    };
-                    
-                    add_token(prop_value.span.start, prop_value.span.end, value_type);
                 }
-            }
-            
-            // Process variables
-            for var in bp_node.variables {
-                // Variable name token
-                let var_name = &var.node.name;
-                let var_name_start = var_name.span.start;
-                let var_name_end = var_name.span.end;
                 
-                // Find the equals sign after the variable name
-                let mut with_equals_end = var_name_end;
-                for i in var_name_end..std::cmp::min(var_name_end + 3, doc.len()) {
-                    if let Some('=') = doc[i..].chars().next() {
-                        with_equals_end = i + 1; // Include the equals sign
+                // Find property names (heuristic: ends with ":" and isn't a module type)
+                for (idx, part) in trimmed_line.split_whitespace().enumerate() {
+                    if part.ends_with(':') && idx > 0 {
+                        let name = &part[0..part.len()-1];
+                        let colon_pos = trimmed_line.find(part).unwrap() + part.len() - 1;
+                        
+                        // Get the start position of this token
+                        let token_start = indent + trimmed_line.find(part).unwrap();
+                        
+                        all_tokens.push((
+                            line_idx,              // line
+                            token_start,           // start character
+                            name.len() + 1,        // length (including colon)
+                            1                      // token type (PROPERTY)
+                        ));
+                    }
+                }
+                
+                // Find string literals
+                let mut pos = 0;
+                while let Some(start) = trimmed_line[pos..].find('"') {
+                    let string_start = pos + start;
+                    if let Some(end) = trimmed_line[string_start+1..].find('"') {
+                        let string_end = string_start + 1 + end;
+                        let token_start = indent + string_start;
+                        let token_length = string_end - string_start + 1;
+                        
+                        all_tokens.push((
+                            line_idx,          // line
+                            token_start,       // start character
+                            token_length,      // length
+                            2                  // token type (STRING)
+                        ));
+                        
+                        pos = string_end + 1;
+                    } else {
                         break;
                     }
                 }
                 
-                // Add variable name token
-                add_token(var_name_start, with_equals_end, 5); // VARIABLE
+                // Find numbers
+                for (idx, part) in trimmed_line.split_whitespace().enumerate() {
+                    if part.chars().all(|c| c.is_digit(10) || c == '.') && part.chars().any(|c| c.is_digit(10)) {
+                        let token_start = indent + trimmed_line.find(part).unwrap();
+                        
+                        all_tokens.push((
+                            line_idx,          // line
+                            token_start,       // start character
+                            part.len(),        // length
+                            3                  // token type (NUMBER)
+                        ));
+                    }
+                }
                 
-                // Variable value token
-                let var_value = &var.node.value;
-                let value_type = match var_value.node {
-                    ValueType::String(_) => 2, // STRING
-                    ValueType::Number(_) => 3, // NUMBER
-                    ValueType::Bool(_) => 4, // TYPE (for boolean)
-                    ValueType::List(_) => 2, // STRING 
-                    _ => 2, // Default to STRING
-                };
+                // Find booleans
+                for boolean in ["true", "false"] {
+                    let mut pos = 0;
+                    while let Some(idx) = trimmed_line[pos..].find(boolean) {
+                        let bool_start = pos + idx;
+                        let token_start = indent + bool_start;
+                        
+                        // Check if it's a full token
+                        let is_token_start = bool_start == 0 || !trimmed_line.chars().nth(bool_start - 1).unwrap().is_alphanumeric();
+                        let is_token_end = bool_start + boolean.len() == trimmed_line.len() || 
+                            !trimmed_line.chars().nth(bool_start + boolean.len()).unwrap().is_alphanumeric();
+                        
+                        if is_token_start && is_token_end {
+                            all_tokens.push((
+                                line_idx,          // line
+                                token_start,       // start character
+                                boolean.len(),     // length
+                                4                  // token type (TYPE)
+                            ));
+                        }
+                        
+                        pos = bool_start + 1;
+                    }
+                }
+            }
+            
+            // Sort tokens by line and character
+            all_tokens.sort_by_key(|t| (t.0, t.1));
+            
+            // Convert to LSP deltas
+            let mut result_tokens = Vec::with_capacity(all_tokens.len());
+            let mut prev_line = 0;
+            let mut prev_start = 0;
+            
+            for (i, (line, start, length, token_type)) in all_tokens.iter().enumerate() {
+                let delta_line = if i == 0 { *line as u32 } else { *line as u32 - prev_line };
+                let delta_start = if delta_line == 0 { *start as u32 - prev_start } else { *start as u32 };
                 
-                add_token(var_value.span.start, var_value.span.end, value_type);
+                result_tokens.push(SemanticToken {
+                    delta_line,
+                    delta_start,
+                    length: *length as u32,
+                    token_type: *token_type,
+                    token_modifiers_bitset: 0,
+                });
+                
+                prev_line = *line as u32;
+                prev_start = *start as u32;
             }
             
             return Ok(Some(SemanticTokensResult::Tokens(
                 lsp_types::SemanticTokens {
                     result_id: None,
-                    data: tokens,
+                    data: result_tokens,
                 },
             )));
         }
