@@ -306,7 +306,7 @@ impl tower_lsp::LanguageServer for Backend {
                             }
                             
                             if let Some(example) = &doc_info.example {
-                                content.push_str(&format!("## Example\n{}\n\n", example));
+                                content.push_str(&format!("## Example\n\n{}\n\n", example));
                             }
                             
                             if let Some(version) = &doc_info.since_version {
@@ -318,10 +318,11 @@ impl tower_lsp::LanguageServer for Backend {
                             }
                             
                             if !doc_info.related.is_empty() {
-                                content.push_str("## Related\n");
+                                content.push_str("## Related\n\n");
                                 for r in &doc_info.related {
                                     content.push_str(&format!("- {}\n", r));
                                 }
+                                content.push_str("\n");
                             }
                             
                             HoverContents::Markup(MarkupContent {
@@ -353,7 +354,7 @@ impl tower_lsp::LanguageServer for Backend {
                             }
                             
                             if let Some(example) = &doc_info.example {
-                                content.push_str(&format!("## Example\n{}\n\n", example));
+                                content.push_str(&format!("## Example\n\n{}\n\n", example));
                             }
                             
                             if let Some(version) = &doc_info.since_version {
@@ -365,7 +366,7 @@ impl tower_lsp::LanguageServer for Backend {
                             }
                             
                             if !doc_info.related.is_empty() {
-                                content.push_str("## Related\n");
+                                content.push_str("## Related\n\n");
                                 for r in &doc_info.related {
                                     content.push_str(&format!("- {}\n", r));
                                 }
@@ -751,21 +752,60 @@ impl tower_lsp::LanguageServer for Backend {
 
         if let Some((doc, bp)) = self.documents.read().await.get(&uri) {
             let offset = position_to_offset(doc, position.line as usize, position.character as usize);
+            let span = bp.span;
+            let bp_node = bp.clone().node;
             
-            // Find the token at the cursor position and its range
-            if let Some(token) = find_token_range_at_position(doc, offset) {
-                let mut highlights = Vec::new();
+            // Use direct position-based highlighting rather than token-based
+            let line = position.line as usize;
+            let lines: Vec<&str> = doc.lines().collect();
+            
+            if line < lines.len() {
+                let current_line = lines[line];
                 
-                // Find all occurrences of the same token text
-                if let Some(matching_ranges) = find_all_matching_tokens(doc, &token.text) {
-                    for range in matching_ranges {
-                        highlights.push(DocumentHighlight {
-                            range,
-                            kind: Some(DocumentHighlightKind::TEXT),
-                        });
-                    }
+                // Find the token boundaries by looking for word boundaries
+                let (token_start, token_end) = find_word_boundaries(current_line, position.character as usize);
+                
+                if token_start < token_end {
+                    let token = &current_line[token_start..token_end];
                     
-                    return Ok(Some(highlights));
+                    // Don't highlight very short tokens, punctuation, or keywords
+                    if token.len() > 1 && !is_punctuation_or_keyword(token) {
+                        let mut highlights = Vec::new();
+                        
+                        // Find and highlight all instances of this token
+                        for (line_idx, line_text) in lines.iter().enumerate() {
+                            let mut start_idx = 0;
+                            while let Some(idx) = line_text[start_idx..].find(token) {
+                                let match_start = start_idx + idx;
+                                let match_end = match_start + token.len();
+                                
+                                // Ensure it's a whole word match
+                                let is_whole_word = is_word_boundary(line_text, match_start) && 
+                                                  is_word_boundary(line_text, match_end);
+                                
+                                if is_whole_word {
+                                    highlights.push(DocumentHighlight {
+                                        range: Range {
+                                            start: Position {
+                                                line: line_idx as u32,
+                                                character: match_start as u32,
+                                            },
+                                            end: Position {
+                                                line: line_idx as u32,
+                                                character: match_end as u32,
+                                            },
+                                        },
+                                        kind: Some(DocumentHighlightKind::TEXT),
+                                    });
+                                }
+                                start_idx = match_start + 1;
+                            }
+                        }
+                        
+                        if !highlights.is_empty() {
+                            return Ok(Some(highlights));
+                        }
+                    }
                 }
             }
         }
@@ -783,19 +823,39 @@ impl tower_lsp::LanguageServer for Backend {
             let mut tokens = Vec::new();
             let bp_node = bp.node.clone();
             
+            // Track the last line and character to calculate deltas
+            let mut prev_line = 0;
+            let mut prev_character = 0;
+            
             // Process modules
-            for module in bp_node.modules {
+            for (module_index, module) in bp_node.modules.iter().enumerate() {
                 // Module name will be the first element we find
                 let mod_name = &module.node.name;
                 
                 // Add module name token (KEYWORD type)
                 let start_pos = offset_to_position(doc, mod_name.span.start);
-                let length = mod_name.span.end - mod_name.span.start;
+                
+                // Calculate deltas correctly, especially for the first token
+                let delta_line = if module_index == 0 {
+                    start_pos.0 as u32 // Absolute line for first module
+                } else {
+                    start_pos.0 as u32 - prev_line
+                };
+                
+                let delta_start = if delta_line == 0 && module_index > 0 {
+                    start_pos.1 as u32 - prev_character
+                } else {
+                    start_pos.1 as u32
+                };
+                
+                // Update previous position for next token
+                prev_line = start_pos.0 as u32;
+                prev_character = start_pos.1 as u32 + (mod_name.span.end - mod_name.span.start) as u32;
                 
                 tokens.push(SemanticToken {
-                    delta_line: start_pos.0 as u32,
-                    delta_start: start_pos.1 as u32,
-                    length: length as u32,
+                    delta_line,
+                    delta_start,
+                    length: (mod_name.span.end - mod_name.span.start) as u32,
                     token_type: 0, // KEYWORD
                     token_modifiers_bitset: 0,
                 });
@@ -809,20 +869,21 @@ impl tower_lsp::LanguageServer for Backend {
                     // Add property name token (PROPERTY type)
                     let prop_name = &prop.node.name;
                     let start_pos = offset_to_position(doc, prop_name.span.start);
-                    let prev_token_end_line = if !tokens.is_empty() {
-                        tokens.last().unwrap().delta_line
-                    } else {
-                        0
-                    };
-                    let delta_line = start_pos.0 as u32 - prev_token_end_line;
-                    let delta_start = if delta_line == 0 && !tokens.is_empty() {
-                        start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                    
+                    // Calculate deltas using our tracked positions
+                    let delta_line = start_pos.0 as u32 - prev_line;
+                    let delta_start = if delta_line == 0 {
+                        start_pos.1 as u32 - prev_character
                     } else {
                         start_pos.1 as u32
                     };
                     
                     // Include the colon in the property name highlight by extending the length
                     let name_length = prop_name.span.end - prop_name.span.start + 1; // +1 to include the colon
+                    
+                    // Update previous position for next token
+                    prev_line = start_pos.0 as u32;
+                    prev_character = start_pos.1 as u32 + name_length as u32;
                     
                     tokens.push(SemanticToken {
                         delta_line,
@@ -835,10 +896,11 @@ impl tower_lsp::LanguageServer for Backend {
                     // Add property value token with appropriate token type
                     let prop_value = &prop.node.value;
                     let value_start_pos = offset_to_position(doc, prop_value.span.start);
-                    let prev_token_end_line = tokens.last().unwrap().delta_line;
-                    let delta_line = value_start_pos.0 as u32 - prev_token_end_line;
+                    
+                    // Calculate deltas using our tracked positions
+                    let delta_line = value_start_pos.0 as u32 - prev_line;
                     let delta_start = if delta_line == 0 {
-                        value_start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                        value_start_pos.1 as u32 - prev_character
                     } else {
                         value_start_pos.1 as u32
                     };
@@ -852,10 +914,15 @@ impl tower_lsp::LanguageServer for Backend {
                         _ => 2, // Default to STRING for other types
                     };
                     
+                    // Update previous position for next token
+                    let value_length = prop_value.span.end - prop_value.span.start;
+                    prev_line = value_start_pos.0 as u32;
+                    prev_character = value_start_pos.1 as u32 + value_length as u32;
+                    
                     tokens.push(SemanticToken {
                         delta_line,
                         delta_start,
-                        length: (prop_value.span.end - prop_value.span.start) as u32,
+                        length: value_length as u32,
                         token_type,
                         token_modifiers_bitset: 0,
                     });
@@ -867,20 +934,21 @@ impl tower_lsp::LanguageServer for Backend {
                 let var_name = &var.node.name;
                 // Add variable name token (VARIABLE type)
                 let start_pos = offset_to_position(doc, var_name.span.start);
-                let prev_token_end_line = if tokens.is_empty() {
-                    0
-                } else {
-                    tokens.last().unwrap().delta_line
-                };
-                let delta_line = start_pos.0 as u32 - prev_token_end_line;
-                let delta_start = if delta_line == 0 && !tokens.is_empty() {
-                    start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                
+                // Calculate deltas using our tracked positions
+                let delta_line = start_pos.0 as u32 - prev_line;
+                let delta_start = if delta_line == 0 {
+                    start_pos.1 as u32 - prev_character
                 } else {
                     start_pos.1 as u32
                 };
                 
                 // Include the equals sign in the variable name highlight
                 let name_length = var_name.span.end - var_name.span.start + 1; // +1 to include the equals sign
+                
+                // Update previous position for next token
+                prev_line = start_pos.0 as u32;
+                prev_character = start_pos.1 as u32 + name_length as u32;
                 
                 tokens.push(SemanticToken {
                     delta_line,
@@ -893,10 +961,11 @@ impl tower_lsp::LanguageServer for Backend {
                 // Add variable value token with appropriate token type
                 let var_value = &var.node.value;
                 let start_pos = offset_to_position(doc, var_value.span.start);
-                let prev_token_end_line = tokens.last().unwrap().delta_line;
-                let delta_line = start_pos.0 as u32 - prev_token_end_line;
+                
+                // Calculate deltas using our tracked positions
+                let delta_line = start_pos.0 as u32 - prev_line;
                 let delta_start = if delta_line == 0 {
-                    start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                    start_pos.1 as u32 - prev_character
                 } else {
                     start_pos.1 as u32
                 };
@@ -910,10 +979,15 @@ impl tower_lsp::LanguageServer for Backend {
                     _ => 2, // Default to STRING
                 };
                 
+                // Update previous position for next token
+                let value_length = var_value.span.end - var_value.span.start;
+                prev_line = start_pos.0 as u32;
+                prev_character = start_pos.1 as u32 + value_length as u32;
+                
                 tokens.push(SemanticToken {
                     delta_line,
                     delta_start,
-                    length: (var_value.span.end - var_value.span.start) as u32,
+                    length: value_length as u32,
                     token_type,
                     token_modifiers_bitset: 0,
                 });
@@ -1056,5 +1130,51 @@ fn find_all_matching_tokens(content: &str, token: &str) -> Option<Vec<Range>> {
         None
     } else {
         Some(ranges)
+    }
+}
+
+// Helper functions for document highlighting
+fn find_word_boundaries(line: &str, position: usize) -> (usize, usize) {
+    let chars: Vec<char> = line.chars().collect();
+    if position >= chars.len() {
+        return (0, 0);
+    }
+    
+    // Skip if we're on a non-word character
+    if !is_identifier_char(chars[position]) {
+        return (0, 0);
+    }
+    
+    // Find start of word
+    let mut start = position;
+    while start > 0 && is_identifier_char(chars[start - 1]) {
+        start -= 1;
+    }
+    
+    // Find end of word
+    let mut end = position;
+    while end < chars.len() && is_identifier_char(chars[end]) {
+        end += 1;
+    }
+    
+    (start, end)
+}
+
+fn is_identifier_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn is_word_boundary(line: &str, position: usize) -> bool {
+    let chars: Vec<char> = line.chars().collect();
+    position == 0 || position == chars.len() || 
+    (position < chars.len() && !is_identifier_char(chars[position])) ||
+    (position > 0 && !is_identifier_char(chars[position - 1]))
+}
+
+fn is_punctuation_or_keyword(token: &str) -> bool {
+    match token {
+        "{" | "}" | "(" | ")" | "[" | "]" | "," | ":" | ";" | "=" => true,
+        "true" | "false" | "null" => true,
+        _ => false
     }
 }
