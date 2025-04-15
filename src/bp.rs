@@ -185,7 +185,9 @@ impl tower_lsp::LanguageServer for Backend {
             for module_name in &["cc_binary", "cc_library", "cc_library_shared", "cc_library_static", 
                               "android_app", "java_library", "prebuilt_etc", "android_library",
                               "cc_test", "cc_defaults", "filegroup", "apex", "android_app_certificate",
-                              "sh_binary", "cc_genrule", "genrule"] {
+                              "sh_binary", "cc_genrule", "genrule", "java_test", "java_defaults",
+                              "soong_namespace", "java_library_static", "python_binary_host",
+                              "python_library_host", "android_test", "bazel_module"] {
                 if let Some(doc_info) = get_module_doc(module_name) {
                     module_types.push(CompletionItem {
                         label: module_name.to_string(),
@@ -214,7 +216,9 @@ impl tower_lsp::LanguageServer for Backend {
                                "cpp_std", "c_std", "sdk_version", "min_sdk_version", "resource_dirs",
                                "manifest", "certificate", "stem", "system_ext_specific", 
                                "product_specific", "whole_static_libs", "rtti", "stl", "sanitize",
-                               "apex_available"] {
+                               "apex_available", "java_resources", "java_resource_dirs", "proto",
+                               "optimize", "tidy", "strip", "required", "init_rc", "vintf_fragments",
+                               "native_coverage", "coverage", "owner"] {
                 if let Some(doc_info) = get_property_doc(prop_name) {
                     property_names.push(CompletionItem {
                         label: prop_name.to_string(),
@@ -300,6 +304,14 @@ impl tower_lsp::LanguageServer for Backend {
                                 content.push(MarkedString::String(format!("### Example\n{}", example)));
                             }
                             
+                            if let Some(version) = &doc_info.since_version {
+                                content.push(MarkedString::String(format!("**Since:** Android {}", version)));
+                            }
+                            
+                            if let Some(compatibility) = &doc_info.compatibility {
+                                content.push(MarkedString::String(format!("**Compatible with:** {}", compatibility)));
+                            }
+                            
                             if !doc_info.related.is_empty() {
                                 content.push(MarkedString::String(format!(
                                     "### Related\n{}", 
@@ -332,6 +344,14 @@ impl tower_lsp::LanguageServer for Backend {
                             
                             if let Some(example) = &doc_info.example {
                                 content.push(MarkedString::String(format!("### Example\n{}", example)));
+                            }
+                            
+                            if let Some(version) = &doc_info.since_version {
+                                content.push(MarkedString::String(format!("**Since:** Android {}", version)));
+                            }
+                            
+                            if let Some(compatibility) = &doc_info.compatibility {
+                                content.push(MarkedString::String(format!("**Compatible with:** {}", compatibility)));
                             }
                             
                             if !doc_info.related.is_empty() {
@@ -369,6 +389,22 @@ impl tower_lsp::LanguageServer for Backend {
                                     value
                                 )));
                             }
+                            ValueType::List(items) => {
+                                let list_items: Vec<String> = items.iter().map(|item| {
+                                    match &item.node {
+                                        ValueType::String(s) => format!("\"{}\"", s),
+                                        ValueType::Number(n) => format!("{}", n),
+                                        ValueType::Bool(b) => format!("{}", b),
+                                        ValueType::List(_) => "[...]".to_string(),
+                                        _ => "...".to_string(),
+                                    }
+                                }).collect();
+                                
+                                content.push(MarkedString::String(format!(
+                                    "**Current value:** [\n    {}\n]",
+                                    list_items.join(",\n    ")
+                                )));
+                            }
                             _ => {}
                         }
                         
@@ -402,8 +438,21 @@ impl tower_lsp::LanguageServer for Backend {
                                     value
                                 )));
                             }
-                            ValueType::List(_) => {
-                                content.push(MarkedString::String("Contains a list of values.".to_string()));
+                            ValueType::List(items) => {
+                                let list_items: Vec<String> = items.iter().map(|item| {
+                                    match &item.node {
+                                        ValueType::String(s) => format!("\"{}\"", s),
+                                        ValueType::Number(n) => format!("{}", n),
+                                        ValueType::Bool(b) => format!("{}", b),
+                                        ValueType::List(_) => "[...]".to_string(),
+                                        _ => "...".to_string(),
+                                    }
+                                }).collect();
+                                
+                                content.push(MarkedString::String(format!(
+                                    "**Value:** [\n    {}\n]",
+                                    list_items.join(",\n    ")
+                                )));
                             }
                             _ => {}
                         }

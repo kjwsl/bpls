@@ -12,6 +12,10 @@ pub struct Documentation {
     pub example: Option<String>,
     /// Related properties or modules
     pub related: Vec<String>,
+    /// Android version when this module/property was introduced
+    pub since_version: Option<String>,
+    /// Compatibility information - which module types this property works with
+    pub compatibility: Option<String>,
 }
 
 impl Documentation {
@@ -22,6 +26,8 @@ impl Documentation {
             detailed_desc: None,
             example: None,
             related: Vec::new(),
+            since_version: None,
+            compatibility: None,
         }
     }
 
@@ -40,6 +46,18 @@ impl Documentation {
     /// Add related items
     pub fn with_related(mut self, related: Vec<&str>) -> Self {
         self.related = related.into_iter().map(|s| s.to_string()).collect();
+        self
+    }
+    
+    /// Add version information
+    pub fn with_version(mut self, version: &str) -> Self {
+        self.since_version = Some(version.to_string());
+        self
+    }
+    
+    /// Add compatibility information
+    pub fn with_compatibility(mut self, compatibility: &str) -> Self {
+        self.compatibility = Some(compatibility.to_string());
         self
     }
 }
@@ -78,6 +96,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_binary {\n    name: \"example_binary\",\n    srcs: [\"main.cpp\"],\n    shared_libs: [\"liblog\"],\n}\n```"
             )
             .with_related(vec!["cc_library", "cc_library_shared", "cc_library_static"])
+            .with_version("1.0")
+            .with_compatibility("cc_library, cc_library_shared, cc_library_static")
     );
     
     // cc_library_shared
@@ -95,6 +115,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_library_shared {\n    name: \"libexample\",\n    srcs: [\"lib.cpp\"],\n    export_include_dirs: [\"include\"],\n}\n```"
             )
             .with_related(vec!["cc_library", "cc_binary", "cc_library_static"])
+            .with_version("1.0")
+            .with_compatibility("cc_library, cc_binary, cc_library_static")
     );
     
     // cc_library_static
@@ -111,6 +133,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_library_static {\n    name: \"libexample_static\",\n    srcs: [\"lib.cpp\"],\n    export_include_dirs: [\"include\"],\n}\n```"
             )
             .with_related(vec!["cc_library", "cc_library_shared", "whole_static_libs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library, cc_library_shared, whole_static_libs")
     );
     
     // cc_library
@@ -122,6 +146,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 same name. This is a convenient way to build both shared and static versions of the same library."
             )
             .with_related(vec!["cc_library_shared", "cc_library_static"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static")
     );
     
     // android_app
@@ -136,6 +162,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\nandroid_app {\n    name: \"ExampleApp\",\n    srcs: [\"src/**/*.java\"],\n    resource_dirs: [\"res\"],\n    sdk_version: \"current\",\n}\n```"
             )
             .with_related(vec!["java_library", "android_library"])
+            .with_version("1.0")
+            .with_compatibility("java_library, android_library")
     );
     
     // java_library
@@ -149,6 +177,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\njava_library {\n    name: \"example-lib\",\n    srcs: [\"src/**/*.java\"],\n    sdk_version: \"current\",\n}\n```"
             )
             .with_related(vec!["android_library", "java_library_static"])
+            .with_version("1.0")
+            .with_compatibility("android_library, java_library_static")
     );
     
     // prebuilt_etc
@@ -162,6 +192,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nprebuilt_etc {\n    name: \"example_conf\",\n    src: \"example.conf\",\n    sub_dir: \"config\",\n}\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library")
     );
     
     // Additional module types
@@ -179,6 +211,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\nandroid_library {\n    name: \"example-lib\",\n    srcs: [\"src/**/*.java\"],\n    resource_dirs: [\"res\"],\n    sdk_version: \"current\",\n}\n```"
             )
             .with_related(vec!["java_library", "android_app"])
+            .with_version("1.0")
+            .with_compatibility("java_library, android_app")
     );
     
     // cc_test
@@ -195,6 +229,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_test {\n    name: \"example_test\",\n    srcs: [\"test.cpp\"],\n    shared_libs: [\"libexample\"],\n}\n```"
             )
             .with_related(vec!["cc_binary", "cc_library"])
+            .with_version("1.0")
+            .with_compatibility("cc_binary, cc_library")
     );
     
     // cc_defaults
@@ -210,6 +246,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_defaults {\n    name: \"example_defaults\",\n    cflags: [\"-Wall\", \"-Werror\"],\n    shared_libs: [\"liblog\"],\n}\n\ncc_binary {\n    name: \"example\",\n    defaults: [\"example_defaults\"],\n    srcs: [\"main.cpp\"],\n}\n```"
             )
             .with_related(vec!["cc_binary", "cc_library", "defaults"])
+            .with_version("1.0")
+            .with_compatibility("cc_binary, cc_library, defaults")
     );
     
     // filegroup
@@ -223,6 +261,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nfilegroup {\n    name: \"common_srcs\",\n    srcs: [\"common/*.cpp\"],\n}\n\ncc_library {\n    name: \"libexample\",\n    srcs: [\":common_srcs\", \"specific.cpp\"],\n}\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library")
     );
     
     // apex
@@ -238,6 +278,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\napex {\n    name: \"com.example.apex\",\n    manifest: \"apex_manifest.json\",\n    key: \"apex.key\",\n    native_shared_libs: [\"libexample\"],\n    binaries: [\"example_binary\"],\n}\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_binary")
     );
     
     // android_app_certificate
@@ -252,6 +294,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\nandroid_app_certificate {\n    name: \"example_cert\",\n    certificate: \"example\",  // refers to example.x509.pem and example.pk8 files\n}\n```"
             )
             .with_related(vec!["android_app", "certificate"])
+            .with_version("1.0")
+            .with_compatibility("android_app, certificate")
     );
     
     // sh_binary
@@ -265,6 +309,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nsh_binary {\n    name: \"example_script\",\n    src: \"example.sh\",\n    vendor: true,\n}\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library")
     );
     
     // cc_genrule
@@ -280,6 +326,8 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ncc_genrule {\n    name: \"generated_headers\",\n    cmd: \"$(CC) -E $(in) > $(out)\",\n    srcs: [\"input.h.in\"],\n    out: [\"generated.h\"],\n}\n```"
             )
             .with_related(vec!["genrule"])
+            .with_version("1.0")
+            .with_compatibility("cc_genrule")
     );
     
     // genrule
@@ -294,6 +342,136 @@ fn init_module_docs() -> HashMap<String, Documentation> {
                 "```\ngenrule {\n    name: \"generated_config\",\n    cmd: \"sed -e 's/@VERSION@/1.0/' $(in) > $(out)\",\n    srcs: [\"config.template\"],\n    out: [\"config.xml\"],\n}\n```"
             )
             .with_related(vec!["cc_genrule", "filegroup"])
+            .with_version("1.0")
+            .with_compatibility("genrule")
+    );
+    
+    // java_test
+    docs.insert(
+        "java_test".to_string(),
+        Documentation::new("Builds a Java test")
+            .with_details(
+                "A java_test module compiles Java source files into a test package that can be run \
+                on an Android device or host. It typically uses JUnit as the test framework."
+            )
+            .with_example(
+                "```\njava_test {\n    name: \"example-tests\",\n    srcs: [\"src/**/*.java\"],\n    static_libs: [\"junit\"],\n    sdk_version: \"current\",\n}\n```"
+            )
+            .with_related(vec!["java_library", "cc_test"])
+            .with_version("1.0")
+            .with_compatibility("java_library, cc_test")
+    );
+    
+    // java_defaults
+    docs.insert(
+        "java_defaults".to_string(),
+        Documentation::new("Defines default values for Java module properties")
+            .with_details(
+                "A java_defaults module defines a set of property values that can be inherited \
+                by other Java modules using the `defaults` property. This reduces duplication across modules."
+            )
+            .with_example(
+                "```\njava_defaults {\n    name: \"example-defaults\",\n    sdk_version: \"current\",\n    srcs: [\"common/**/*.java\"],\n}\n\njava_library {\n    name: \"example-lib\",\n    defaults: [\"example-defaults\"],\n    srcs: [\"specific/**/*.java\"],\n}\n```"
+            )
+            .with_related(vec!["java_library", "cc_defaults", "defaults"])
+            .with_version("1.0")
+            .with_compatibility("java_library, cc_defaults, defaults")
+    );
+    
+    // soong_namespace
+    docs.insert(
+        "soong_namespace".to_string(),
+        Documentation::new("Defines a Soong namespace for module visibility")
+            .with_details(
+                "A soong_namespace declaration creates a new namespace for modules within the directory \
+                and its subdirectories. This controls module visibility across directories and enables \
+                better isolation between different parts of the codebase."
+            )
+            .with_example(
+                "```\nsoong_namespace {\n    imports: [\n        \"path/to/other/namespace\",\n    ],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("soong_namespace")
+    );
+    
+    // java_library_static
+    docs.insert(
+        "java_library_static".to_string(),
+        Documentation::new("Builds a static Java library")
+            .with_details(
+                "A java_library_static module compiles Java sources into a JAR file that is not installed on the \
+                device but can be statically included in other Java modules."
+            )
+            .with_example(
+                "```\njava_library_static {\n    name: \"example-static-lib\",\n    srcs: [\"src/**/*.java\"],\n    sdk_version: \"current\",\n}\n```"
+            )
+            .with_related(vec!["java_library", "cc_library_static"])
+            .with_version("1.0")
+            .with_compatibility("java_library, cc_library_static")
+    );
+    
+    // python_binary_host
+    docs.insert(
+        "python_binary_host".to_string(),
+        Documentation::new("Builds a Python binary for use on the host during build")
+            .with_details(
+                "A python_binary_host module packages Python scripts into an executable \
+                that can be run on the build host. This is useful for build-time tools written in Python."
+            )
+            .with_example(
+                "```\npython_binary_host {\n    name: \"example_tool\",\n    main: \"main.py\",\n    srcs: [\"*.py\"],\n}\n```"
+            )
+            .with_related(vec!["python_library_host"])
+            .with_version("1.0")
+            .with_compatibility("python_binary_host")
+    );
+    
+    // python_library_host
+    docs.insert(
+        "python_library_host".to_string(),
+        Documentation::new("Builds a Python library for use on the host during build")
+            .with_details(
+                "A python_library_host module packages Python scripts into a library \
+                that can be imported by other Python modules on the build host."
+            )
+            .with_example(
+                "```\npython_library_host {\n    name: \"example_lib\",\n    srcs: [\"*.py\"],\n}\n```"
+            )
+            .with_related(vec!["python_binary_host"])
+            .with_version("1.0")
+            .with_compatibility("python_binary_host")
+    );
+    
+    // android_test
+    docs.insert(
+        "android_test".to_string(),
+        Documentation::new("Builds an Android test application (APK)")
+            .with_details(
+                "An android_test module creates an Android test application package, \
+                including processing resources, building Java sources, and packaging everything into an APK file. \
+                Used for instrumenting other Android applications."
+            )
+            .with_example(
+                "```\nandroid_test {\n    name: \"ExampleTest\",\n    srcs: [\"src/**/*.java\"],\n    static_libs: [\"junit\", \"androidx.test.rules\"],\n    certificate: \"platform\",\n    sdk_version: \"current\",\n}\n```"
+            )
+            .with_related(vec!["android_app", "java_test"])
+            .with_version("1.0")
+            .with_compatibility("android_app, java_test")
+    );
+    
+    // bazel_module
+    docs.insert(
+        "bazel_module".to_string(),
+        Documentation::new("Defines a Bazel module used for mixed builds")
+            .with_details(
+                "A bazel_module declaration specifies a Bazel module for use in mixed builds \
+                where both Soong and Bazel are used. This allows for gradual migration between build systems."
+            )
+            .with_example(
+                "```\nbazel_module {\n    name: \"example_module\",\n    bp2build_available: true,\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("bazel_module")
     );
     
     docs
@@ -314,6 +492,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 For cc_library_* modules, the name is also used as the name of the library file. \
                 For example, `libexample.so` for a shared library named \"example\"."
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // srcs
@@ -328,6 +508,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nsrcs: [\n    \"*.cpp\",\n    \"core/*.cpp\",\n],\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // vendor
@@ -343,6 +525,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nvendor: true,\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // shared_libs
@@ -359,6 +543,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nshared_libs: [\n    \"liblog\",\n    \"libutils\",\n],\n```"
             )
             .with_related(vec!["static_libs", "whole_static_libs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // static_libs
@@ -375,6 +561,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nstatic_libs: [\n    \"libbase\",\n    \"libjsoncpp\",\n],\n```"
             )
             .with_related(vec!["shared_libs", "whole_static_libs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // cflags
@@ -390,6 +578,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\ncflags: [\n    \"-Wall\",\n    \"-Werror\",\n    \"-DNDEBUG\",\n],\n```"
             )
             .with_related(vec!["cppflags", "local_include_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // local_include_dirs
@@ -405,6 +595,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nlocal_include_dirs: [\n    \"include\",\n    \"src\",\n],\n```"
             )
             .with_related(vec!["include_dirs", "export_include_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // export_include_dirs
@@ -420,6 +612,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nexport_include_dirs: [\n    \"include\",\n],\n```"
             )
             .with_related(vec!["local_include_dirs", "include_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // defaults
@@ -434,6 +628,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\ndefaults: [\"common_defaults\"],\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // host_supported
@@ -448,7 +644,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nhost_supported: true,\n```"
             )
-            .with_related(vec!["device_supported"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // device_supported
@@ -463,7 +660,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\ndevice_supported: false,\nhost_supported: true,\n```"
             )
-            .with_related(vec!["host_supported"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // installable
@@ -478,6 +676,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\ninstallable: false,\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // Additional properties
@@ -495,6 +695,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\ncpp_std: \"c++17\",\n```"
             )
             .with_related(vec!["c_std"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // c_std
@@ -510,6 +712,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nc_std: \"c11\",\n```"
             )
             .with_related(vec!["cpp_std"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // sdk_version
@@ -525,6 +729,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nsdk_version: \"current\",\n```"
             )
             .with_related(vec!["min_sdk_version"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // min_sdk_version
@@ -540,6 +746,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nsdk_version: \"current\",\nmin_sdk_version: \"28\",\n```"
             )
             .with_related(vec!["sdk_version"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // resource_dirs
@@ -556,6 +764,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nresource_dirs: [\"res\"],\n```"
             )
             .with_related(vec!["manifest"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // manifest
@@ -572,6 +782,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nmanifest: \"AndroidManifest.xml\",\n```"
             )
             .with_related(vec!["resource_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // certificate
@@ -586,6 +798,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\ncertificate: \"platform\",\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // stem
@@ -601,6 +815,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nname: \"example\",\nstem: \"example-1.0\",\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // system_ext_specific
@@ -616,7 +832,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nsystem_ext_specific: true,\n```"
             )
-            .with_related(vec!["vendor", "product_specific"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // product_specific
@@ -632,7 +849,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nproduct_specific: true,\n```"
             )
-            .with_related(vec!["vendor", "system_ext_specific"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // whole_static_libs
@@ -650,6 +868,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nwhole_static_libs: [\"libexample_static\"],\n```"
             )
             .with_related(vec!["static_libs", "shared_libs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // rtti
@@ -666,6 +886,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nrtti: true,\n```"
             )
             .with_related(vec!["cpp_std"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // stl
@@ -681,6 +903,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nstl: \"libc++_static\",\n```"
             )
             .with_related(vec!["cpp_std"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // sanitize
@@ -696,6 +920,8 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             .with_example(
                 "```\nsanitize: {\n    address: true,\n    undefined: true,\n},\n```"
             )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // apex_available
@@ -713,6 +939,195 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\napex_available: [\n    \"//apex_available:platform\",\n    \"com.android.media\",\n],\n```"
             )
             .with_related(vec!["apex"])
+            .with_version("1.0")
+            .with_compatibility("cc_library, apex")
+    );
+    
+    // java_resources
+    docs.insert(
+        "java_resources".to_string(),
+        Documentation::new("Files to include in the JAR as resources")
+            .with_details(
+                "Lists files to be included in a JAR file as resources. These files will be accessible via \
+                `Class.getResource()` or `ClassLoader.getResource()` at runtime."
+            )
+            .with_example(
+                "```\njava_resources: [\n    \"res/values.xml\",\n    \"config/*.json\",\n],\n```"
+            )
+            .with_related(vec!["resource_dirs", "java_resource_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // java_resource_dirs
+    docs.insert(
+        "java_resource_dirs".to_string(),
+        Documentation::new("Directories to include in the JAR as resources")
+            .with_details(
+                "Lists directories whose contents will be included in the JAR file as resources. All files \
+                in these directories will be accessible via `Class.getResource()` or `ClassLoader.getResource()` \
+                at runtime."
+            )
+            .with_example(
+                "```\njava_resource_dirs: [\"resources\"],\n```"
+            )
+            .with_related(vec!["java_resources", "resource_dirs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // proto
+    docs.insert(
+        "proto".to_string(),
+        Documentation::new("Specifies protobuf configuration")
+            .with_details(
+                "Contains configuration for protobuf compilation, including source file location \
+                and compilation options. Used to generate Java or C++ code from .proto files."
+            )
+            .with_example(
+                "```\nproto: {\n    type: \"lite\",\n    include_dirs: [\"external/protobuf/src\"],\n},\n```"
+            )
+            .with_related(vec!["srcs"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // optimize
+    docs.insert(
+        "optimize".to_string(),
+        Documentation::new("Optimization flags for compilation")
+            .with_details(
+                "Controls the optimization level for C/C++ compilation. Common values include \
+                `flags: [\"-O2\", \"-O3\"]` for high optimization, or `enabled: false` to disable optimization."
+            )
+            .with_example(
+                "```\noptimize: {\n    enabled: true,\n    flags: [\"-O2\"],\n},\n```"
+            )
+            .with_related(vec!["cflags"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // tidy
+    docs.insert(
+        "tidy".to_string(),
+        Documentation::new("Controls clang-tidy checking for C/C++ modules")
+            .with_details(
+                "The tidy property configures clang-tidy static analysis for C/C++ modules. \
+                It can be disabled entirely or configured with specific checks and flags."
+            )
+            .with_example(
+                "```\ntidy: {\n    enabled: true,\n    checks: [\n        \"-*\",\n        \"android-*\",\n        \"cert-*\",\n    ],\n},\n```"
+            )
+            .with_related(vec!["cflags"])
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // strip
+    docs.insert(
+        "strip".to_string(),
+        Documentation::new("Controls symbol stripping in native binaries")
+            .with_details(
+                "The strip property controls how symbols are stripped from native binaries to reduce size. \
+                Common values include `none` (no stripping), `all` (maximum stripping), or `keep_symbols` \
+                (strip debug info but keep symbols)."
+            )
+            .with_example(
+                "```\nstrip: {\n    keep_symbols: true,\n},\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // required
+    docs.insert(
+        "required".to_string(),
+        Documentation::new("List of modules that must be installed with this module")
+            .with_details(
+                "When a module with required modules is installed, all of the required modules will \
+                be installed as well, even if they would not normally be installed."
+            )
+            .with_example(
+                "```\nrequired: [\n    \"required_module1\",\n    \"required_module2\",\n],\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // init_rc
+    docs.insert(
+        "init_rc".to_string(),
+        Documentation::new("List of init.rc files for this module")
+            .with_details(
+                "List of init.rc files to be installed with this module. Init.rc files are used to configure \
+                services and perform other initialization tasks at boot time."
+            )
+            .with_example(
+                "```\ninit_rc: [\"my_service.rc\"],\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // vintf_fragments
+    docs.insert(
+        "vintf_fragments".to_string(),
+        Documentation::new("List of VINTF manifest fragments for this module")
+            .with_details(
+                "List of VINTF manifest fragments to be installed with this module. VINTF (Vendor Interface) \
+                manifest fragments define HAL (Hardware Abstraction Layer) interfaces provided by a HAL module."
+            )
+            .with_example(
+                "```\nvintf_fragments: [\"manifest.xml\"],\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // native_coverage
+    docs.insert(
+        "native_coverage".to_string(),
+        Documentation::new("Boolean flag to enable code coverage for native code")
+            .with_details(
+                "When set to true, the module will be built with code coverage instrumentation \
+                for native code. This is used for measuring test coverage."
+            )
+            .with_example(
+                "```\nnative_coverage: true,\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // coverage
+    docs.insert(
+        "coverage".to_string(),
+        Documentation::new("Boolean flag to enable code coverage for Java code")
+            .with_details(
+                "When set to true, the module will be built with code coverage instrumentation \
+                for Java code. This is used for measuring test coverage."
+            )
+            .with_example(
+                "```\ncoverage: true,\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+    );
+    
+    // owner
+    docs.insert(
+        "owner".to_string(),
+        Documentation::new("Specifies the owner of this module")
+            .with_details(
+                "The owner property specifies the group or entity responsible for this module. \
+                This is used for support purposes and to generate ownership documentation."
+            )
+            .with_example(
+                "```\nowner: \"MyTeam\",\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     docs
