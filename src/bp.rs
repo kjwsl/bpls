@@ -752,28 +752,22 @@ impl tower_lsp::LanguageServer for Backend {
         if let Some((doc, bp)) = self.documents.read().await.get(&uri) {
             let offset = position_to_offset(doc, position.line as usize, position.character as usize);
             
-            // Very simple implementation that just highlights the current position
-            let mut highlights = Vec::new();
-            
-            // Create a highlight at the current position
-            let start = offset_to_position(doc, offset);
-            let end = offset_to_position(doc, offset + 1);
-            
-            highlights.push(DocumentHighlight {
-                range: Range {
-                    start: Position {
-                        line: start.0 as u32,
-                        character: start.1 as u32,
-                    },
-                    end: Position {
-                        line: end.0 as u32,
-                        character: end.1 as u32,
-                    },
-                },
-                kind: Some(DocumentHighlightKind::TEXT),
-            });
-            
-            return Ok(Some(highlights));
+            // Find the token at the cursor position and its range
+            if let Some(token) = find_token_range_at_position(doc, offset) {
+                let mut highlights = Vec::new();
+                
+                // Find all occurrences of the same token text
+                if let Some(matching_ranges) = find_all_matching_tokens(doc, &token.text) {
+                    for range in matching_ranges {
+                        highlights.push(DocumentHighlight {
+                            range,
+                            kind: Some(DocumentHighlightKind::TEXT),
+                        });
+                    }
+                    
+                    return Ok(Some(highlights));
+                }
+            }
         }
         
         Ok(None)
@@ -959,4 +953,108 @@ fn add_highlight_from_span(
         },
         kind: Some(DocumentHighlightKind::TEXT),
     });
+}
+
+/// Represents a token with its text and range
+struct Token {
+    text: String,
+    range: Range,
+}
+
+/// Find the token at a given position and its range
+fn find_token_range_at_position(content: &str, offset: usize) -> Option<Token> {
+    if offset >= content.len() {
+        return None;
+    }
+    
+    // Find the start of the token
+    let mut start = offset;
+    while start > 0 && is_token_char(content.as_bytes()[start - 1]) {
+        start -= 1;
+    }
+    
+    // Find the end of the token
+    let mut end = offset;
+    while end < content.len() && is_token_char(content.as_bytes()[end]) {
+        end += 1;
+    }
+    
+    // If we found a valid token
+    if end > start {
+        let token_text = content[start..end].to_string();
+        
+        // Skip short tokens and common symbols/operators
+        if token_text.len() <= 1 || token_text == "{" || token_text == "}" || 
+           token_text == ":" || token_text == "," || token_text == "\"" {
+            return None;
+        }
+        
+        let start_pos = offset_to_position(content, start);
+        let end_pos = offset_to_position(content, end);
+        
+        Some(Token {
+            text: token_text,
+            range: Range {
+                start: Position {
+                    line: start_pos.0 as u32,
+                    character: start_pos.1 as u32,
+                },
+                end: Position {
+                    line: end_pos.0 as u32,
+                    character: end_pos.1 as u32,
+                },
+            },
+        })
+    } else {
+        None
+    }
+}
+
+/// Check if a character is part of a token
+fn is_token_char(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_'
+}
+
+/// Find all occurrences of a token in the document
+fn find_all_matching_tokens(content: &str, token: &str) -> Option<Vec<Range>> {
+    // Skip empty or very short tokens
+    if token.len() <= 1 {
+        return None;
+    }
+    
+    let mut ranges = Vec::new();
+    let mut start = 0;
+    
+    while let Some(pos) = content[start..].find(token) {
+        let match_start = start + pos;
+        let match_end = match_start + token.len();
+        
+        // Check that we found a whole token, not part of a larger token
+        let is_whole_token = (match_start == 0 || !is_token_char(content.as_bytes()[match_start - 1])) &&
+                           (match_end == content.len() || !is_token_char(content.as_bytes()[match_end]));
+        
+        if is_whole_token {
+            let start_pos = offset_to_position(content, match_start);
+            let end_pos = offset_to_position(content, match_end);
+            
+            ranges.push(Range {
+                start: Position {
+                    line: start_pos.0 as u32,
+                    character: start_pos.1 as u32,
+                },
+                end: Position {
+                    line: end_pos.0 as u32,
+                    character: end_pos.1 as u32,
+                },
+            });
+        }
+        
+        start = match_start + 1;
+    }
+    
+    if ranges.is_empty() {
+        None
+    } else {
+        Some(ranges)
+    }
 }
