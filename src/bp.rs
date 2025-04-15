@@ -175,9 +175,8 @@ impl tower_lsp::LanguageServer for Backend {
         let uri = params.text_document_position.text_document.uri;
         let position = params.text_document_position.position;
 
-        if let Some((doc, _)) = self.documents.read().await.get(&uri) {
+        if let Some((doc, bp)) = self.documents.read().await.get(&uri) {
             let offset = position_to_offset(doc, position.line as usize, position.character as usize);
-            let line_content = doc.lines().nth(position.line as usize).unwrap_or("");
             
             // Create module and property completions using our documentation repository
             let mut module_types = Vec::new();
@@ -229,6 +228,7 @@ impl tower_lsp::LanguageServer for Backend {
                         documentation: Some(lsp_types::Documentation::String(
                             doc_info.detailed_desc.clone().unwrap_or_default()
                         )),
+                        insert_text: Some(format!("{}: ", prop_name)), // Add colon and space for easier input
                         ..Default::default()
                     });
                 } else {
@@ -237,20 +237,63 @@ impl tower_lsp::LanguageServer for Backend {
                         label: prop_name.to_string(),
                         kind: Some(CompletionItemKind::PROPERTY),
                         detail: Some(format!("A {} property", prop_name)),
+                        insert_text: Some(format!("{}: ", prop_name)), // Add colon and space for easier input
                         ..Default::default()
                     });
                 }
             }
             
-            // Determine context and return appropriate completions
-            if line_content.contains("{") && (line_content.contains(":") || offset > 0 && doc.as_bytes()[offset-1] as char == ':') {
-                // Inside a module definition after a colon, suggest property values
+            // Get the current line and content up to the cursor
+            let current_line = position.line as usize;
+            let lines: Vec<&str> = doc.lines().collect();
+            let line_content = if current_line < lines.len() { lines[current_line] } else { "" };
+            
+            // Check if we're inside a module block by counting open/close braces
+            let is_inside_module_block = {
+                // First, check if the current line has an opening brace and no closing brace
+                if line_content.contains('{') && !line_content.contains('}') {
+                    true
+                } else if line_content.trim().is_empty() || line_content.contains(':') {
+                    // If the current line is empty or contains a colon, we need to look at line context
+                    let mut brace_count = 0;
+                    
+                    // Count braces from the beginning of the file to the current line
+                    for line_idx in 0..=current_line {
+                        if line_idx < lines.len() {
+                            let line = lines[line_idx];
+                            for c in line.chars() {
+                                if c == '{' {
+                                    brace_count += 1;
+                                } else if c == '}' {
+                                    brace_count -= 1;
+                                }
+                            }
+                        }
+                    }
+                    
+                    // If we have more opening braces than closing braces, we're inside a module block
+                    brace_count > 0
+                } else {
+                    false
+                }
+            };
+            
+            // Determine what completions to show based on context
+            if is_inside_module_block {
+                // Inside a module block, suggest property names
                 return Ok(Some(CompletionResponse::List(CompletionList {
                     is_incomplete: false,
                     items: property_names,
                 })));
-            } else if line_content.trim().is_empty() || line_content.ends_with("}") || offset == 0 || doc.as_bytes()[offset-1] as char == ' ' {
-                // At the start of a line or after spaces, suggest module types
+            } else if line_content.contains(":") {
+                // After a colon but not in a module block, might be a property value
+                // This was in the original code, keeping it for compatibility
+                return Ok(Some(CompletionResponse::List(CompletionList {
+                    is_incomplete: false,
+                    items: property_names,
+                })));
+            } else {
+                // At the start of a line or elsewhere, suggest module types
                 return Ok(Some(CompletionResponse::List(CompletionList {
                     is_incomplete: false,
                     items: module_types,
