@@ -823,193 +823,123 @@ impl tower_lsp::LanguageServer for Backend {
             let mut tokens = Vec::new();
             let bp_node = bp.node.clone();
             
-            // Track the last line and character to calculate deltas
+            // Track the last line and character for delta calculation
             let mut prev_line = 0;
-            let mut prev_character = 0;
+            let mut prev_char = 0;
             
-            // Process modules
-            for module in bp_node.modules.iter() {
-                // Module name will be the first element we find
-                let mod_name = &module.node.name;
+            // Helper to add tokens
+            let mut add_token = |start: usize, end: usize, token_type: u32| {
+                // Get the positions
+                let start_pos = offset_to_position(doc, start);
+                let end_pos = offset_to_position(doc, end);
                 
-                // Add module name token (KEYWORD type)
-                let start_pos = offset_to_position(doc, mod_name.span.start);
+                // Calculate length in characters (not bytes)
+                let length = if start_pos.0 == end_pos.0 {
+                    // Same line, just subtract characters
+                    end_pos.1 - start_pos.1
+                } else {
+                    // Multi-line token, get text length directly
+                    doc[start..end].chars().count()
+                };
                 
-                // Calculate deltas - always absolute line for the first token in the sequence
+                // Calculate deltas
                 let delta_line = if tokens.is_empty() {
-                    start_pos.0 as u32 // Absolute line for first token
+                    start_pos.0 as u32 // First token uses absolute line
                 } else {
                     start_pos.0 as u32 - prev_line
                 };
                 
-                let delta_start = if delta_line == 0 && !tokens.is_empty() {
-                    start_pos.1 as u32 - prev_character
+                let delta_start = if delta_line == 0 {
+                    // Same line as previous token
+                    start_pos.1 as u32 - prev_char
                 } else {
-                    start_pos.1 as u32 // Absolute character if on a new line
+                    // New line
+                    start_pos.1 as u32
                 };
                 
-                let mod_length = mod_name.span.end - mod_name.span.start;
-                
-                // Update previous position for next token
+                // Update previous positions for next token
                 prev_line = start_pos.0 as u32;
-                prev_character = start_pos.1 as u32 + mod_length as u32;
+                prev_char = start_pos.1 as u32 + length as u32;
                 
+                // Add the token
                 tokens.push(SemanticToken {
                     delta_line,
                     delta_start,
-                    length: mod_length as u32,
-                    token_type: 0, // KEYWORD
+                    length: length as u32,
+                    token_type,
                     token_modifiers_bitset: 0,
                 });
+            };
+            
+            // Process all modules
+            for module in bp_node.modules.iter() {
+                // Module name token
+                let mod_name = &module.node.name;
+                add_token(mod_name.span.start, mod_name.span.end, 0); // KEYWORD
                 
                 // Process module properties
                 for prop in &module.node.properties {
-                    // Add property name token (PROPERTY type)
+                    // Property name token
                     let prop_name = &prop.node.name;
-                    let start_pos = offset_to_position(doc, prop_name.span.start);
+                    let prop_name_start = prop_name.span.start;
+                    let prop_name_end = prop_name.span.end;
                     
-                    // Calculate deltas using our tracked positions
-                    let delta_line = start_pos.0 as u32 - prev_line;
-                    let delta_start = if delta_line == 0 {
-                        start_pos.1 as u32 - prev_character
-                    } else {
-                        start_pos.1 as u32
-                    };
-                    
-                    // Calculate the length of the property name, including the colon when appropriate
-                    let mut name_length = prop_name.span.end - prop_name.span.start;
-                    
-                    // Get the actual text of the property to ensure we're highlighting it fully
-                    let name_text = if name_length <= doc.len() - prop_name.span.start {
-                        &doc[prop_name.span.start..prop_name.span.start + name_length]
-                    } else {
-                        ""
-                    };
-                    
-                    // Add one more character to include the colon
-                    if name_length < doc.len() - prop_name.span.start && 
-                       doc.as_bytes()[prop_name.span.start + name_length] == b':' {
-                        name_length += 1;
+                    // Find the colon after the property name
+                    let mut with_colon_end = prop_name_end;
+                    for i in prop_name_end..std::cmp::min(prop_name_end + 3, doc.len()) {
+                        if let Some(':') = doc[i..].chars().next() {
+                            with_colon_end = i + 1; // Include the colon
+                            break;
+                        }
                     }
                     
-                    // Update previous position for next token
-                    prev_line = start_pos.0 as u32;
-                    prev_character = start_pos.1 as u32 + name_length as u32;
+                    // Add property name token
+                    add_token(prop_name_start, with_colon_end, 1); // PROPERTY
                     
-                    tokens.push(SemanticToken {
-                        delta_line,
-                        delta_start,
-                        length: name_length as u32,
-                        token_type: 1, // PROPERTY
-                        token_modifiers_bitset: 0,
-                    });
-                    
-                    // Add property value token with appropriate token type
+                    // Property value token
                     let prop_value = &prop.node.value;
-                    let value_start_pos = offset_to_position(doc, prop_value.span.start);
-                    
-                    // Calculate deltas using our tracked positions
-                    let delta_line = value_start_pos.0 as u32 - prev_line;
-                    let delta_start = if delta_line == 0 {
-                        value_start_pos.1 as u32 - prev_character
-                    } else {
-                        value_start_pos.1 as u32
-                    };
-                    
-                    // Choose token type based on value type
-                    let token_type = match prop_value.node {
+                    let value_type = match prop_value.node {
                         ValueType::String(_) => 2, // STRING
                         ValueType::Number(_) => 3, // NUMBER
                         ValueType::Bool(_) => 4, // TYPE (for boolean)
-                        ValueType::List(_) => 2, // STRING for lists too
-                        _ => 2, // Default to STRING for other types
+                        ValueType::List(_) => 2, // STRING 
+                        _ => 2, // Default to STRING
                     };
                     
-                    let value_length = prop_value.span.end - prop_value.span.start;
-                    
-                    // Update previous position for next token
-                    prev_line = value_start_pos.0 as u32;
-                    prev_character = value_start_pos.1 as u32 + value_length as u32;
-                    
-                    tokens.push(SemanticToken {
-                        delta_line,
-                        delta_start,
-                        length: value_length as u32,
-                        token_type,
-                        token_modifiers_bitset: 0,
-                    });
+                    add_token(prop_value.span.start, prop_value.span.end, value_type);
                 }
             }
             
             // Process variables
             for var in bp_node.variables {
+                // Variable name token
                 let var_name = &var.node.name;
-                // Add variable name token (VARIABLE type)
-                let start_pos = offset_to_position(doc, var_name.span.start);
+                let var_name_start = var_name.span.start;
+                let var_name_end = var_name.span.end;
                 
-                // Calculate deltas using our tracked positions
-                let delta_line = start_pos.0 as u32 - prev_line;
-                let delta_start = if delta_line == 0 {
-                    start_pos.1 as u32 - prev_character
-                } else {
-                    start_pos.1 as u32
-                };
-                
-                // Calculate full name length with equals sign
-                let mut name_length = var_name.span.end - var_name.span.start;
-                
-                // Add one more character to include the equals sign if present
-                if name_length < doc.len() - var_name.span.start && 
-                   doc.as_bytes()[var_name.span.start + name_length] == b'=' {
-                    name_length += 1;
+                // Find the equals sign after the variable name
+                let mut with_equals_end = var_name_end;
+                for i in var_name_end..std::cmp::min(var_name_end + 3, doc.len()) {
+                    if let Some('=') = doc[i..].chars().next() {
+                        with_equals_end = i + 1; // Include the equals sign
+                        break;
+                    }
                 }
                 
-                // Update previous position for next token
-                prev_line = start_pos.0 as u32;
-                prev_character = start_pos.1 as u32 + name_length as u32;
+                // Add variable name token
+                add_token(var_name_start, with_equals_end, 5); // VARIABLE
                 
-                tokens.push(SemanticToken {
-                    delta_line,
-                    delta_start,
-                    length: name_length as u32,
-                    token_type: 5, // VARIABLE
-                    token_modifiers_bitset: 0,
-                });
-                
-                // Add variable value token with appropriate token type
+                // Variable value token
                 let var_value = &var.node.value;
-                let start_pos = offset_to_position(doc, var_value.span.start);
-                
-                // Calculate deltas using our tracked positions
-                let delta_line = start_pos.0 as u32 - prev_line;
-                let delta_start = if delta_line == 0 {
-                    start_pos.1 as u32 - prev_character
-                } else {
-                    start_pos.1 as u32
-                };
-                
-                // Choose token type based on value type
-                let token_type = match var_value.node {
+                let value_type = match var_value.node {
                     ValueType::String(_) => 2, // STRING
                     ValueType::Number(_) => 3, // NUMBER
                     ValueType::Bool(_) => 4, // TYPE (for boolean)
-                    ValueType::List(_) => 2, // STRING for lists
+                    ValueType::List(_) => 2, // STRING 
                     _ => 2, // Default to STRING
                 };
                 
-                let value_length = var_value.span.end - var_value.span.start;
-                
-                // Update previous position for next token
-                prev_line = start_pos.0 as u32;
-                prev_character = start_pos.1 as u32 + value_length as u32;
-                
-                tokens.push(SemanticToken {
-                    delta_line,
-                    delta_start,
-                    length: value_length as u32,
-                    token_type,
-                    token_modifiers_bitset: 0,
-                });
+                add_token(var_value.span.start, var_value.span.end, value_type);
             }
             
             return Ok(Some(SemanticTokensResult::Tokens(
