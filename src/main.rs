@@ -1,4 +1,4 @@
-use bpls::bp::Backend;
+use bpls::Backend;
 use tower_lsp::{LspService, Server};
 
 #[tokio::main]
