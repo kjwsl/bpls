@@ -828,24 +828,24 @@ impl tower_lsp::LanguageServer for Backend {
             let mut prev_character = 0;
             
             // Process modules
-            for (module_index, module) in bp_node.modules.iter().enumerate() {
+            for module in bp_node.modules.iter() {
                 // Module name will be the first element we find
                 let mod_name = &module.node.name;
                 
                 // Add module name token (KEYWORD type)
                 let start_pos = offset_to_position(doc, mod_name.span.start);
                 
-                // Calculate deltas correctly, especially for the first token
-                let delta_line = if module_index == 0 {
-                    start_pos.0 as u32 // Absolute line for first module
+                // Calculate deltas - always absolute line for the first token in the sequence
+                let delta_line = if tokens.is_empty() {
+                    start_pos.0 as u32 // Absolute line for first token
                 } else {
                     start_pos.0 as u32 - prev_line
                 };
                 
-                let delta_start = if delta_line == 0 && module_index > 0 {
+                let delta_start = if delta_line == 0 && !tokens.is_empty() {
                     start_pos.1 as u32 - prev_character
                 } else {
-                    start_pos.1 as u32
+                    start_pos.1 as u32 // Absolute character if on a new line
                 };
                 
                 // Update previous position for next token
@@ -878,10 +878,8 @@ impl tower_lsp::LanguageServer for Backend {
                         start_pos.1 as u32
                     };
                     
-                    // Include the colon in the property name highlight by extending the length
-                    let name_length = prop_name.span.end - prop_name.span.start + 1; // +1 to include the colon
-                    
                     // Update previous position for next token
+                    let name_length = prop_name.span.end - prop_name.span.start;
                     prev_line = start_pos.0 as u32;
                     prev_character = start_pos.1 as u32 + name_length as u32;
                     
@@ -943,10 +941,8 @@ impl tower_lsp::LanguageServer for Backend {
                     start_pos.1 as u32
                 };
                 
-                // Include the equals sign in the variable name highlight
-                let name_length = var_name.span.end - var_name.span.start + 1; // +1 to include the equals sign
-                
                 // Update previous position for next token
+                let name_length = var_name.span.end - var_name.span.start;
                 prev_line = start_pos.0 as u32;
                 prev_character = start_pos.1 as u32 + name_length as u32;
                 
