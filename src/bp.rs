@@ -12,7 +12,7 @@ use tower_lsp::{
         MarkedString, MessageType, Position, Range, SemanticToken, SemanticTokenType, 
         SemanticTokenModifier, SemanticTokensFullOptions, SemanticTokensLegend, 
         SemanticTokensOptions, SemanticTokensParams, SemanticTokensResult, 
-        ServerCapabilities, ServerInfo, SymbolKind, TextEdit, Url,
+        ServerCapabilities, ServerInfo, SymbolKind, TextEdit, Url, MarkupContent, MarkupKind,
     },
 };
 
@@ -289,154 +289,176 @@ impl tower_lsp::LanguageServer for Backend {
                 let contents = match spanned_token.node {
                     TokenType::Module(module) => {
                         let name = module.name.node.0.clone();
-                        let mut content = Vec::new();
                         
                         // Get documentation from our documentation module
                         if let Some(doc_info) = get_module_doc(&name) {
-                            content.push(MarkedString::String(format!("## {}", name)));
-                            content.push(MarkedString::String(doc_info.short_desc.clone()));
+                            let mut content = String::new();
+                            
+                            content.push_str(&format!("# {}\n\n", name));
+                            content.push_str(&doc_info.short_desc);
+                            content.push_str("\n\n");
                             
                             if let Some(details) = &doc_info.detailed_desc {
-                                content.push(MarkedString::String(details.clone()));
+                                content.push_str(details);
+                                content.push_str("\n\n");
                             }
                             
                             if let Some(example) = &doc_info.example {
-                                content.push(MarkedString::String(format!("### Example\n{}", example)));
+                                content.push_str(&format!("## Example\n{}\n\n", example));
                             }
                             
                             if let Some(version) = &doc_info.since_version {
-                                content.push(MarkedString::String(format!("**Since:** Android {}", version)));
+                                content.push_str(&format!("**Since:** Android {}\n\n", version));
                             }
                             
                             if let Some(compatibility) = &doc_info.compatibility {
-                                content.push(MarkedString::String(format!("**Compatible with:** {}", compatibility)));
+                                content.push_str(&format!("**Compatible with:** {}\n\n", compatibility));
                             }
                             
                             if !doc_info.related.is_empty() {
-                                content.push(MarkedString::String(format!(
-                                    "### Related\n{}", 
-                                    doc_info.related.iter()
-                                        .map(|r| format!("- {}", r))
-                                        .collect::<Vec<_>>()
-                                        .join("\n")
-                                )));
+                                content.push_str("## Related\n");
+                                for r in &doc_info.related {
+                                    content.push_str(&format!("- {}\n", r));
+                                }
                             }
+                            
+                            HoverContents::Markup(MarkupContent {
+                                kind: MarkupKind::Markdown,
+                                value: content,
+                            })
                         } else {
                             // Fallback for undocumented modules
-                            content.push(MarkedString::String(format!("## {}", name)));
-                            content.push(MarkedString::String("A module type in Android.bp".to_string()));
+                            HoverContents::Markup(MarkupContent {
+                                kind: MarkupKind::Markdown,
+                                value: format!("# {}\n\nA module type in Android.bp", name),
+                            })
                         }
-                        
-                        HoverContents::Array(content)
                     }
                     TokenType::Property(prop) => {
                         let name = prop.name.node.0.clone();
-                        let mut content = Vec::new();
                         
                         // Get documentation from our documentation module
                         if let Some(doc_info) = get_property_doc(&name) {
-                            content.push(MarkedString::String(format!("## {}", name)));
-                            content.push(MarkedString::String(doc_info.short_desc.clone()));
+                            let mut content = String::new();
+                            
+                            content.push_str(&format!("# {}\n\n", name));
+                            content.push_str(&doc_info.short_desc);
+                            content.push_str("\n\n");
                             
                             if let Some(details) = &doc_info.detailed_desc {
-                                content.push(MarkedString::String(details.clone()));
+                                content.push_str(details);
+                                content.push_str("\n\n");
                             }
                             
                             if let Some(example) = &doc_info.example {
-                                content.push(MarkedString::String(format!("### Example\n{}", example)));
+                                content.push_str(&format!("## Example\n{}\n\n", example));
                             }
                             
                             if let Some(version) = &doc_info.since_version {
-                                content.push(MarkedString::String(format!("**Since:** Android {}", version)));
+                                content.push_str(&format!("**Since:** Android {}\n\n", version));
                             }
                             
                             if let Some(compatibility) = &doc_info.compatibility {
-                                content.push(MarkedString::String(format!("**Compatible with:** {}", compatibility)));
+                                content.push_str(&format!("**Compatible with:** {}\n\n", compatibility));
                             }
                             
                             if !doc_info.related.is_empty() {
-                                content.push(MarkedString::String(format!(
-                                    "### Related\n{}", 
-                                    doc_info.related.iter()
-                                        .map(|r| format!("- {}", r))
-                                        .collect::<Vec<_>>()
-                                        .join("\n")
-                                )));
+                                content.push_str("## Related\n");
+                                for r in &doc_info.related {
+                                    content.push_str(&format!("- {}\n", r));
+                                }
+                                content.push_str("\n");
                             }
+                            
+                            // Add the value information after documentation
+                            match prop.value.node {
+                                ValueType::String(ref value) => {
+                                    content.push_str(&format!("**Current value:** `\"{}\"`\n", value));
+                                }
+                                ValueType::Bool(value) => {
+                                    content.push_str(&format!("**Current value:** `{}`\n", value));
+                                }
+                                ValueType::Number(value) => {
+                                    content.push_str(&format!("**Current value:** `{}`\n", value));
+                                }
+                                ValueType::List(items) => {
+                                    let list_items: Vec<String> = items.iter().map(|item| {
+                                        match &item.node {
+                                            ValueType::String(s) => format!("\"{}\"", s),
+                                            ValueType::Number(n) => format!("{}", n),
+                                            ValueType::Bool(b) => format!("{}", b),
+                                            ValueType::List(_) => "[...]".to_string(),
+                                            _ => "...".to_string(),
+                                        }
+                                    }).collect();
+                                    
+                                    content.push_str("**Current value:** \n```\n[\n    ");
+                                    content.push_str(&list_items.join(",\n    "));
+                                    content.push_str("\n]\n```\n");
+                                }
+                                _ => {}
+                            }
+                            
+                            HoverContents::Markup(MarkupContent {
+                                kind: MarkupKind::Markdown,
+                                value: content,
+                            })
                         } else {
                             // Fallback for undocumented properties
-                            content.push(MarkedString::String(format!("## {}", name)));
-                            content.push(MarkedString::String("A property in Android.bp".to_string()));
+                            let mut content = format!("# {}\n\nA property in Android.bp\n\n", name);
+                            
+                            // Add the value information for undocumented properties too
+                            match prop.value.node {
+                                ValueType::String(ref value) => {
+                                    content.push_str(&format!("**Current value:** `\"{}\"`\n", value));
+                                }
+                                ValueType::Bool(value) => {
+                                    content.push_str(&format!("**Current value:** `{}`\n", value));
+                                }
+                                ValueType::Number(value) => {
+                                    content.push_str(&format!("**Current value:** `{}`\n", value));
+                                }
+                                ValueType::List(items) => {
+                                    let list_items: Vec<String> = items.iter().map(|item| {
+                                        match &item.node {
+                                            ValueType::String(s) => format!("\"{}\"", s),
+                                            ValueType::Number(n) => format!("{}", n),
+                                            ValueType::Bool(b) => format!("{}", b),
+                                            ValueType::List(_) => "[...]".to_string(),
+                                            _ => "...".to_string(),
+                                        }
+                                    }).collect();
+                                    
+                                    content.push_str("**Current value:** \n```\n[\n    ");
+                                    content.push_str(&list_items.join(",\n    "));
+                                    content.push_str("\n]\n```\n");
+                                }
+                                _ => {}
+                            }
+                            
+                            HoverContents::Markup(MarkupContent {
+                                kind: MarkupKind::Markdown,
+                                value: content,
+                            })
                         }
-                        
-                        // Add the value information as a final item in the hover regardless of documentation
-                        match prop.value.node {
-                            ValueType::String(ref value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Current value:** \"{}\"",
-                                    value
-                                )));
-                            }
-                            ValueType::Bool(value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Current value:** {}",
-                                    value
-                                )));
-                            }
-                            ValueType::Number(value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Current value:** {}",
-                                    value
-                                )));
-                            }
-                            ValueType::List(items) => {
-                                let list_items: Vec<String> = items.iter().map(|item| {
-                                    match &item.node {
-                                        ValueType::String(s) => format!("\"{}\"", s),
-                                        ValueType::Number(n) => format!("{}", n),
-                                        ValueType::Bool(b) => format!("{}", b),
-                                        ValueType::List(_) => "[...]".to_string(),
-                                        _ => "...".to_string(),
-                                    }
-                                }).collect();
-                                
-                                content.push(MarkedString::String(format!(
-                                    "**Current value:** [\n    {}\n]",
-                                    list_items.join(",\n    ")
-                                )));
-                            }
-                            _ => {}
-                        }
-                        
-                        HoverContents::Array(content)
                     }
                     TokenType::Variable(var) => {
-                        let mut content = Vec::new();
                         let name = var.name.node.0;
-                        content.push(MarkedString::String(format!("## {}", name)));
-                        content.push(MarkedString::String("A variable in Android.bp".to_string()));
-                        content.push(MarkedString::String(
-                            "Variables allow reusing values across multiple modules in an Android.bp file.".to_string()
-                        ));
+                        let mut content = String::new();
+                        
+                        content.push_str(&format!("# {}\n\n", name));
+                        content.push_str("A variable in Android.bp\n\n");
+                        content.push_str("Variables allow reusing values across multiple modules in an Android.bp file.\n\n");
                         
                         match var.value.node {
                             ValueType::String(ref value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Value:** \"{}\"",
-                                    value
-                                )));
+                                content.push_str(&format!("**Value:** `\"{}\"`\n", value));
                             }
                             ValueType::Bool(value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Value:** {}",
-                                    value
-                                )));
+                                content.push_str(&format!("**Value:** `{}`\n", value));
                             }
                             ValueType::Number(value) => {
-                                content.push(MarkedString::String(format!(
-                                    "**Value:** {}",
-                                    value
-                                )));
+                                content.push_str(&format!("**Value:** `{}`\n", value));
                             }
                             ValueType::List(items) => {
                                 let list_items: Vec<String> = items.iter().map(|item| {
@@ -449,21 +471,23 @@ impl tower_lsp::LanguageServer for Backend {
                                     }
                                 }).collect();
                                 
-                                content.push(MarkedString::String(format!(
-                                    "**Value:** [\n    {}\n]",
-                                    list_items.join(",\n    ")
-                                )));
+                                content.push_str("**Value:** \n```\n[\n    ");
+                                content.push_str(&list_items.join(",\n    "));
+                                content.push_str("\n]\n```\n");
                             }
                             _ => {}
                         }
                         
-                        HoverContents::Array(content)
+                        HoverContents::Markup(MarkupContent {
+                            kind: MarkupKind::Markdown,
+                            value: content,
+                        })
                     }
                     TokenType::Ident(ident) => {
-                        let mut content = Vec::new();
-                        content.push(MarkedString::String(format!("## {}", ident.0)));
-                        content.push(MarkedString::String("An identifier in Android.bp".to_string()));
-                        HoverContents::Array(content)
+                        HoverContents::Markup(MarkupContent {
+                            kind: MarkupKind::Markdown,
+                            value: format!("# {}\n\nAn identifier in Android.bp", ident.0),
+                        })
                     }
                     _ => {
                         return Ok(None);
@@ -728,10 +752,12 @@ impl tower_lsp::LanguageServer for Backend {
             
             // Process modules
             for module in bp_node.modules {
+                let mod_type = &module.node.module_type;
                 let mod_name = &module.node.name;
-                // Add module name token (KEYWORD type)
-                let start_pos = offset_to_position(doc, mod_name.span.start);
-                let length = mod_name.span.end - mod_name.span.start;
+                
+                // Add module type token (KEYWORD type)
+                let start_pos = offset_to_position(doc, mod_type.span.start);
+                let length = mod_type.span.end - mod_type.span.start;
                 
                 tokens.push(SemanticToken {
                     delta_line: start_pos.0 as u32,
@@ -741,41 +767,65 @@ impl tower_lsp::LanguageServer for Backend {
                     token_modifiers_bitset: 0,
                 });
                 
+                // Add module name token (CLASS type)
+                let name_start_pos = offset_to_position(doc, mod_name.span.start);
+                let prev_token_end_line = tokens.last().unwrap().delta_line;
+                let delta_line = name_start_pos.0 as u32 - prev_token_end_line;
+                let delta_start = if delta_line == 0 {
+                    name_start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                } else {
+                    name_start_pos.1 as u32
+                };
+                
+                tokens.push(SemanticToken {
+                    delta_line,
+                    delta_start,
+                    length: (mod_name.span.end - mod_name.span.start) as u32,
+                    token_type: 0, // KEYWORD for the name too
+                    token_modifiers_bitset: 0,
+                });
+                
                 // Process module properties
                 for prop in &module.node.properties {
-                    let prop_name = &prop.node.name;
-                    let prop_value = &prop.node.value;
+                    // For each property, we need to highlight three parts:
+                    // 1. Property name (name: )
+                    // 2. Property value (e.g., "value", 123, true)
                     
                     // Add property name token (PROPERTY type)
+                    let prop_name = &prop.node.name;
                     let start_pos = offset_to_position(doc, prop_name.span.start);
-                    let prev_token_end_line = if tokens.is_empty() {
-                        0
-                    } else {
+                    let prev_token_end_line = if !tokens.is_empty() {
                         tokens.last().unwrap().delta_line
+                    } else {
+                        0
                     };
                     let delta_line = start_pos.0 as u32 - prev_token_end_line;
-                    let delta_start = if delta_line == 0 {
+                    let delta_start = if delta_line == 0 && !tokens.is_empty() {
                         start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
                     } else {
                         start_pos.1 as u32
                     };
                     
+                    // Include the colon in the property name highlight by extending the length
+                    let name_length = prop_name.span.end - prop_name.span.start + 1; // +1 to include the colon
+                    
                     tokens.push(SemanticToken {
                         delta_line,
                         delta_start,
-                        length: (prop_name.span.end - prop_name.span.start) as u32,
+                        length: name_length as u32,
                         token_type: 1, // PROPERTY
                         token_modifiers_bitset: 0,
                     });
                     
                     // Add property value token with appropriate token type
-                    let start_pos = offset_to_position(doc, prop_value.span.start);
+                    let prop_value = &prop.node.value;
+                    let value_start_pos = offset_to_position(doc, prop_value.span.start);
                     let prev_token_end_line = tokens.last().unwrap().delta_line;
-                    let delta_line = start_pos.0 as u32 - prev_token_end_line;
+                    let delta_line = value_start_pos.0 as u32 - prev_token_end_line;
                     let delta_start = if delta_line == 0 {
-                        start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
+                        value_start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
                     } else {
-                        start_pos.1 as u32
+                        value_start_pos.1 as u32
                     };
                     
                     // Choose token type based on value type
@@ -783,7 +833,8 @@ impl tower_lsp::LanguageServer for Backend {
                         ValueType::String(_) => 2, // STRING
                         ValueType::Number(_) => 3, // NUMBER
                         ValueType::Bool(_) => 4, // TYPE (for boolean)
-                        _ => 1, // Default to PROPERTY
+                        ValueType::List(_) => 2, // STRING for lists too
+                        _ => 2, // Default to STRING for other types
                     };
                     
                     tokens.push(SemanticToken {
@@ -813,10 +864,13 @@ impl tower_lsp::LanguageServer for Backend {
                     start_pos.1 as u32
                 };
                 
+                // Include the equals sign in the variable name highlight
+                let name_length = var_name.span.end - var_name.span.start + 1; // +1 to include the equals sign
+                
                 tokens.push(SemanticToken {
                     delta_line,
                     delta_start,
-                    length: (var_name.span.end - var_name.span.start) as u32,
+                    length: name_length as u32,
                     token_type: 5, // VARIABLE
                     token_modifiers_bitset: 0,
                 });
@@ -837,7 +891,8 @@ impl tower_lsp::LanguageServer for Backend {
                     ValueType::String(_) => 2, // STRING
                     ValueType::Number(_) => 3, // NUMBER
                     ValueType::Bool(_) => 4, // TYPE (for boolean)
-                    _ => 1, // Default to PROPERTY
+                    ValueType::List(_) => 2, // STRING for lists
+                    _ => 2, // Default to STRING
                 };
                 
                 tokens.push(SemanticToken {
