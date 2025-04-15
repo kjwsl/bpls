@@ -848,24 +848,22 @@ impl tower_lsp::LanguageServer for Backend {
                     start_pos.1 as u32 // Absolute character if on a new line
                 };
                 
+                let mod_length = mod_name.span.end - mod_name.span.start;
+                
                 // Update previous position for next token
                 prev_line = start_pos.0 as u32;
-                prev_character = start_pos.1 as u32 + (mod_name.span.end - mod_name.span.start) as u32;
+                prev_character = start_pos.1 as u32 + mod_length as u32;
                 
                 tokens.push(SemanticToken {
                     delta_line,
                     delta_start,
-                    length: (mod_name.span.end - mod_name.span.start) as u32,
+                    length: mod_length as u32,
                     token_type: 0, // KEYWORD
                     token_modifiers_bitset: 0,
                 });
                 
                 // Process module properties
                 for prop in &module.node.properties {
-                    // For each property, we need to highlight:
-                    // 1. Property name (name: )
-                    // 2. Property value (e.g., "value", 123, true)
-                    
                     // Add property name token (PROPERTY type)
                     let prop_name = &prop.node.name;
                     let start_pos = offset_to_position(doc, prop_name.span.start);
@@ -878,8 +876,23 @@ impl tower_lsp::LanguageServer for Backend {
                         start_pos.1 as u32
                     };
                     
+                    // Calculate the length of the property name, including the colon when appropriate
+                    let mut name_length = prop_name.span.end - prop_name.span.start;
+                    
+                    // Get the actual text of the property to ensure we're highlighting it fully
+                    let name_text = if name_length <= doc.len() - prop_name.span.start {
+                        &doc[prop_name.span.start..prop_name.span.start + name_length]
+                    } else {
+                        ""
+                    };
+                    
+                    // Add one more character to include the colon
+                    if name_length < doc.len() - prop_name.span.start && 
+                       doc.as_bytes()[prop_name.span.start + name_length] == b':' {
+                        name_length += 1;
+                    }
+                    
                     // Update previous position for next token
-                    let name_length = prop_name.span.end - prop_name.span.start;
                     prev_line = start_pos.0 as u32;
                     prev_character = start_pos.1 as u32 + name_length as u32;
                     
@@ -912,8 +925,9 @@ impl tower_lsp::LanguageServer for Backend {
                         _ => 2, // Default to STRING for other types
                     };
                     
-                    // Update previous position for next token
                     let value_length = prop_value.span.end - prop_value.span.start;
+                    
+                    // Update previous position for next token
                     prev_line = value_start_pos.0 as u32;
                     prev_character = value_start_pos.1 as u32 + value_length as u32;
                     
@@ -941,8 +955,16 @@ impl tower_lsp::LanguageServer for Backend {
                     start_pos.1 as u32
                 };
                 
+                // Calculate full name length with equals sign
+                let mut name_length = var_name.span.end - var_name.span.start;
+                
+                // Add one more character to include the equals sign if present
+                if name_length < doc.len() - var_name.span.start && 
+                   doc.as_bytes()[var_name.span.start + name_length] == b'=' {
+                    name_length += 1;
+                }
+                
                 // Update previous position for next token
-                let name_length = var_name.span.end - var_name.span.start;
                 prev_line = start_pos.0 as u32;
                 prev_character = start_pos.1 as u32 + name_length as u32;
                 
@@ -975,8 +997,9 @@ impl tower_lsp::LanguageServer for Backend {
                     _ => 2, // Default to STRING
                 };
                 
-                // Update previous position for next token
                 let value_length = var_value.span.end - var_value.span.start;
+                
+                // Update previous position for next token
                 prev_line = start_pos.0 as u32;
                 prev_character = start_pos.1 as u32 + value_length as u32;
                 
