@@ -722,6 +722,22 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_compatibility("hidl_interface")
     );
     
+    docs.insert(
+        "src".to_string(),
+        Documentation::new("Source file for this module")
+            .with_details(
+                "The source file to be used for this module. This is typically used for prebuilt modules \
+                where only a single source file is needed, rather than a list.\n\
+                \n\
+                The source file path is relative to the Android.bp file's directory."
+            )
+            .with_example(
+                "```\nsrc: \"prebuilt/example.so\",\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("prebuilt_etc, cc_prebuilt_binary, cc_prebuilt_library, cc_prebuilt_library_shared, cc_prebuilt_library_static, prebuilt_apex, android_app_import")
+    );
+    
     docs
 }
 
@@ -741,7 +757,7 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 For example, `libexample.so` for a shared library named \"example\"."
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("*")
     );
     
     // srcs
@@ -757,7 +773,7 @@ fn init_property_docs() -> HashMap<String, Documentation> {
                 "```\nsrcs: [\n    \"*.cpp\",\n    \"core/*.cpp\",\n],\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module, rust_binary, rust_library, rust_library_host, rust_test, cc_rust_test, cc_benchmark, cc_fuzz, java_binary, hidl_interface, aidl_interface")
     );
     
     // vendor

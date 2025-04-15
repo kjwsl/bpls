@@ -90,6 +90,7 @@ impl Backend {
             property_names: vec![
                 "name".to_string(),
                 "srcs".to_string(),
+                "src".to_string(),
                 "vendor".to_string(),
                 "shared_libs".to_string(), 
                 "static_libs".to_string(),

@@ -197,7 +197,10 @@ impl CompletionProvider for Backend {
                 // Check if this property is compatible with the current module type
                 if let Some(module_type) = &module_type {
                     if let Some(compatibility) = &doc_info.compatibility {
-                        if !compatibility.split(", ").any(|m| m == module_type) {
+                        // Special case: "*" means compatible with all module types
+                        if compatibility == "*" {
+                            // Always include properties with wildcard compatibility
+                        } else if !compatibility.split(", ").any(|m| m == module_type) {
                             continue; // Skip incompatible properties
                         }
                     }

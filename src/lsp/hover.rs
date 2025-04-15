@@ -149,7 +149,8 @@ impl HoverProvider for Backend {
             for prop_name in &self.property_names {
                 if let Some(prop_doc) = get_property_doc(prop_name) {
                     if let Some(compatibility) = &prop_doc.compatibility {
-                        if compatibility.split(", ").any(|m| m == name) {
+                        // Special case: "*" means compatible with all module types
+                        if compatibility == "*" || compatibility.split(", ").any(|m| m == name) {
                             compatible_props.push(format!("- `{}`: {}", prop_name, prop_doc.short_desc));
                         }
                     }
