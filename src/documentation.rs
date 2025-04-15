@@ -860,7 +860,7 @@ fn init_property_docs() -> HashMap<String, Documentation> {
             )
             .with_related(vec!["include_dirs", "export_include_dirs"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library_shared, cc_library_static, cc_binary, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
     );
     
     // export_include_dirs
