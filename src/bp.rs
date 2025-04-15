@@ -13,12 +13,13 @@ use tower_lsp::{
         SemanticTokenModifier, SemanticTokensFullOptions, SemanticTokensLegend, 
         SemanticTokensOptions, SemanticTokensParams, SemanticTokensResult, 
         ServerCapabilities, ServerInfo, SymbolKind, TextEdit, Url, MarkupContent, MarkupKind,
+        DocumentHighlight, DocumentHighlightParams, DocumentHighlightKind,
     },
 };
 
 use crate::documentation::{get_module_doc, get_property_doc};
 use crate::parse::{
-    ast_type::{AndroidBp, Spanned, TokenType, ValueType},
+    ast_type::{AndroidBp, Spanned, TokenType, ValueType, Span},
     parser::{find_by_position, offset_to_position, parse_bp_file, position_to_offset},
 };
 
@@ -111,6 +112,7 @@ impl tower_lsp::LanguageServer for Backend {
                 ..Default::default()
             }),
             document_symbol_provider: Some(lsp_types::OneOf::Left(true)),
+            document_highlight_provider: Some(lsp_types::OneOf::Left(true)),
             semantic_tokens_provider: Some(
                 lsp_types::SemanticTokensServerCapabilities::SemanticTokensOptions(
                     SemanticTokensOptions {
@@ -740,6 +742,43 @@ impl tower_lsp::LanguageServer for Backend {
         Ok(None)
     }
 
+    async fn document_highlight(
+        &self,
+        params: DocumentHighlightParams,
+    ) -> jsonrpc::Result<Option<Vec<DocumentHighlight>>> {
+        let uri = params.text_document_position_params.text_document.uri;
+        let position = params.text_document_position_params.position;
+
+        if let Some((doc, bp)) = self.documents.read().await.get(&uri) {
+            let offset = position_to_offset(doc, position.line as usize, position.character as usize);
+            
+            // Very simple implementation that just highlights the current position
+            let mut highlights = Vec::new();
+            
+            // Create a highlight at the current position
+            let start = offset_to_position(doc, offset);
+            let end = offset_to_position(doc, offset + 1);
+            
+            highlights.push(DocumentHighlight {
+                range: Range {
+                    start: Position {
+                        line: start.0 as u32,
+                        character: start.1 as u32,
+                    },
+                    end: Position {
+                        line: end.0 as u32,
+                        character: end.1 as u32,
+                    },
+                },
+                kind: Some(DocumentHighlightKind::TEXT),
+            });
+            
+            return Ok(Some(highlights));
+        }
+        
+        Ok(None)
+    }
+
     async fn semantic_tokens_full(
         &self,
         params: SemanticTokensParams,
@@ -752,12 +791,12 @@ impl tower_lsp::LanguageServer for Backend {
             
             // Process modules
             for module in bp_node.modules {
-                let mod_type = &module.node.module_type;
+                // Module name will be the first element we find
                 let mod_name = &module.node.name;
                 
-                // Add module type token (KEYWORD type)
-                let start_pos = offset_to_position(doc, mod_type.span.start);
-                let length = mod_type.span.end - mod_type.span.start;
+                // Add module name token (KEYWORD type)
+                let start_pos = offset_to_position(doc, mod_name.span.start);
+                let length = mod_name.span.end - mod_name.span.start;
                 
                 tokens.push(SemanticToken {
                     delta_line: start_pos.0 as u32,
@@ -767,27 +806,9 @@ impl tower_lsp::LanguageServer for Backend {
                     token_modifiers_bitset: 0,
                 });
                 
-                // Add module name token (CLASS type)
-                let name_start_pos = offset_to_position(doc, mod_name.span.start);
-                let prev_token_end_line = tokens.last().unwrap().delta_line;
-                let delta_line = name_start_pos.0 as u32 - prev_token_end_line;
-                let delta_start = if delta_line == 0 {
-                    name_start_pos.1 as u32 - tokens.last().unwrap().delta_start - tokens.last().unwrap().length
-                } else {
-                    name_start_pos.1 as u32
-                };
-                
-                tokens.push(SemanticToken {
-                    delta_line,
-                    delta_start,
-                    length: (mod_name.span.end - mod_name.span.start) as u32,
-                    token_type: 0, // KEYWORD for the name too
-                    token_modifiers_bitset: 0,
-                });
-                
                 // Process module properties
                 for prop in &module.node.properties {
-                    // For each property, we need to highlight three parts:
+                    // For each property, we need to highlight:
                     // 1. Property name (name: )
                     // 2. Property value (e.g., "value", 123, true)
                     
@@ -914,4 +935,28 @@ impl tower_lsp::LanguageServer for Backend {
         
         Ok(None)
     }
+}
+
+/// Helper function to add a highlight from a span
+fn add_highlight_from_span(
+    doc: &str,
+    span: Span,
+    highlights: &mut Vec<DocumentHighlight>
+) {
+    let start = offset_to_position(doc, span.start);
+    let end = offset_to_position(doc, span.end);
+    
+    highlights.push(DocumentHighlight {
+        range: Range {
+            start: Position {
+                line: start.0 as u32,
+                character: start.1 as u32,
+            },
+            end: Position {
+                line: end.0 as u32,
+                character: end.1 as u32,
+            },
+        },
+        kind: Some(DocumentHighlightKind::TEXT),
+    });
 }
