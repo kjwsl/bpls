@@ -17,7 +17,9 @@ pub trait CompletionProvider {
     
     fn create_module_completions(&self) -> Vec<CompletionItem>;
     fn create_property_completions(&self) -> Vec<CompletionItem>;
-    fn is_inside_module_block(&self, document: &str, position: Position) -> bool;
+    fn find_current_module_type(&self, text: &str, position: Position) -> Option<String>;
+    fn create_property_completions_for_module(&self, module_type: Option<String>) -> Vec<CompletionItem>;
+    fn is_inside_module_block(&self, text: &str, position: Position) -> bool;
 }
 
 #[tower_lsp::async_trait]
@@ -29,7 +31,6 @@ impl CompletionProvider for Backend {
         if let Some(document) = self.documents.read().await.get(&uri) {
             // Lazy initialization of completion items
             let module_completions = self.create_module_completions();
-            let property_completions = self.create_property_completions();
             
             // Determine context for appropriate completions
             let is_inside_module = self.is_inside_module_block(&document.text, position);
@@ -42,6 +43,10 @@ impl CompletionProvider for Backend {
             // Determine what completions to show based on context
             if is_inside_module {
                 // Inside a module block, suggest property names
+                // First find the current module type
+                let current_module_type = self.find_current_module_type(&document.text, position);
+                let property_completions = self.create_property_completions_for_module(current_module_type);
+                
                 return Ok(Some(CompletionResponse::List(CompletionList {
                     is_incomplete: false,
                     items: property_completions,
@@ -50,7 +55,7 @@ impl CompletionProvider for Backend {
                 // After a colon, might be a property value
                 return Ok(Some(CompletionResponse::List(CompletionList {
                     is_incomplete: false,
-                    items: property_completions,
+                    items: self.create_property_completions(),
                 })));
             } else {
                 // At the start of a line or elsewhere, suggest module types
@@ -162,5 +167,64 @@ impl CompletionProvider for Backend {
         }
         
         false
+    }
+
+    /// Find the current module type at the given position
+    fn find_current_module_type(&self, text: &str, position: Position) -> Option<String> {
+        let lines: Vec<&str> = text.lines().collect();
+        let mut current_line = position.line as usize;
+        
+        // Search backwards from current position to find the module declaration
+        while current_line > 0 {
+            let line = lines[current_line];
+            for module_type in &self.module_types {
+                if line.trim().starts_with(module_type) {
+                    return Some(module_type.clone());
+                }
+            }
+            current_line -= 1;
+        }
+        
+        None
+    }
+
+    /// Create property completions filtered by module type compatibility
+    fn create_property_completions_for_module(&self, module_type: Option<String>) -> Vec<CompletionItem> {
+        let mut completions = Vec::new();
+        
+        for prop_name in &self.property_names {
+            if let Some(doc_info) = get_property_doc(prop_name) {
+                // Check if this property is compatible with the current module type
+                if let Some(module_type) = &module_type {
+                    if let Some(compatibility) = &doc_info.compatibility {
+                        if !compatibility.split(", ").any(|m| m == module_type) {
+                            continue; // Skip incompatible properties
+                        }
+                    }
+                }
+                
+                completions.push(CompletionItem {
+                    label: prop_name.clone(),
+                    kind: Some(CompletionItemKind::PROPERTY),
+                    detail: Some(doc_info.short_desc.clone()),
+                    documentation: Some(Documentation::String(
+                        doc_info.detailed_desc.clone().unwrap_or_default()
+                    )),
+                    insert_text: Some(format!("{}: ", prop_name)),
+                    ..Default::default()
+                });
+            } else {
+                // Fallback for undocumented properties
+                completions.push(CompletionItem {
+                    label: prop_name.clone(),
+                    kind: Some(CompletionItemKind::PROPERTY),
+                    detail: Some(format!("A {} property", prop_name)),
+                    insert_text: Some(format!("{}: ", prop_name)),
+                    ..Default::default()
+                });
+            }
+        }
+        
+        completions
     }
 } 

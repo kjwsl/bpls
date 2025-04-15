@@ -474,6 +474,254 @@ fn init_module_docs() -> HashMap<String, Documentation> {
             .with_compatibility("bazel_module")
     );
     
+    // Rust modules
+    docs.insert(
+        "rust_binary".to_string(),
+        Documentation::new("Builds a Rust binary")
+            .with_details(
+                "A rust_binary module compiles Rust source files into a binary executable."
+            )
+            .with_example(
+                "```\nrust_binary {\n    name: \"example_binary\",\n    srcs: [\"src/main.rs\"],\n    rustlibs: [\"libexample\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("rust_binary")
+    );
+    
+    docs.insert(
+        "rust_library".to_string(),
+        Documentation::new("Builds a Rust library for device")
+            .with_details(
+                "A rust_library module compiles Rust source files into a static or shared library for use on device."
+            )
+            .with_example(
+                "```\nrust_library {\n    name: \"libexample\",\n    crate_name: \"example\",\n    srcs: [\"src/lib.rs\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("rust_library")
+    );
+    
+    docs.insert(
+        "rust_library_host".to_string(),
+        Documentation::new("Builds a Rust library for host")
+            .with_details(
+                "A rust_library_host module compiles Rust source files into a library for use on the host."
+            )
+            .with_example(
+                "```\nrust_library_host {\n    name: \"libexample\",\n    crate_name: \"example\",\n    srcs: [\"src/lib.rs\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("rust_library_host")
+    );
+    
+    docs.insert(
+        "rust_test".to_string(),
+        Documentation::new("Builds a Rust test")
+            .with_details(
+                "A rust_test module compiles a Rust test suite and packages it as a test binary."
+            )
+            .with_example(
+                "```\nrust_test {\n    name: \"example_test\",\n    srcs: [\"src/test.rs\"],\n    rustlibs: [\"libexample\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("rust_test")
+    );
+    
+    docs.insert(
+        "cc_rust_test".to_string(),
+        Documentation::new("Builds a Rust and C/C++ integration test")
+            .with_details(
+                "A cc_rust_test module compiles a test that combines Rust and C/C++ code."
+            )
+            .with_example(
+                "```\ncc_rust_test {\n    name: \"example_test\",\n    srcs: [\"src/test.rs\", \"src/native.cpp\"],\n    rustlibs: [\"libexample\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_rust_test")
+    );
+    
+    docs.insert(
+        "cc_prebuilt_binary".to_string(),
+        Documentation::new("Prebuilt C/C++ binary")
+            .with_details(
+                "A cc_prebuilt_binary module is a precompiled C/C++ binary without source."
+            )
+            .with_example(
+                "```\ncc_prebuilt_binary {\n    name: \"example_binary\",\n    srcs: [\"prebuilt/example_binary\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_prebuilt_binary")
+    );
+    
+    docs.insert(
+        "cc_prebuilt_library".to_string(),
+        Documentation::new("Prebuilt C/C++ library")
+            .with_details(
+                "A cc_prebuilt_library module is a precompiled C/C++ library without source."
+            )
+            .with_example(
+                "```\ncc_prebuilt_library {\n    name: \"libexample\",\n    srcs: [\"prebuilt/libexample.so\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_prebuilt_library")
+    );
+    
+    docs.insert(
+        "cc_prebuilt_library_shared".to_string(),
+        Documentation::new("Prebuilt C/C++ shared library")
+            .with_details(
+                "A cc_prebuilt_library_shared module is a precompiled C/C++ shared library without source."
+            )
+            .with_example(
+                "```\ncc_prebuilt_library_shared {\n    name: \"libexample\",\n    srcs: [\"prebuilt/libexample.so\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_prebuilt_library_shared")
+    );
+    
+    docs.insert(
+        "cc_prebuilt_library_static".to_string(),
+        Documentation::new("Prebuilt C/C++ static library")
+            .with_details(
+                "A cc_prebuilt_library_static module is a precompiled C/C++ static library without source."
+            )
+            .with_example(
+                "```\ncc_prebuilt_library_static {\n    name: \"libexample\",\n    srcs: [\"prebuilt/libexample.a\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_prebuilt_library_static")
+    );
+    
+    docs.insert(
+        "java_binary".to_string(),
+        Documentation::new("Builds a Java binary")
+            .with_details(
+                "A java_binary module compiles Java source files into a binary JAR file with a main class."
+            )
+            .with_example(
+                "```\njava_binary {\n    name: \"example\",\n    srcs: [\"src/**/*.java\"],\n    main_class: \"com.example.Main\",\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("java_binary")
+    );
+    
+    docs.insert(
+        "java_genrule".to_string(),
+        Documentation::new("Generates Java source with a command")
+            .with_details(
+                "A java_genrule module runs a command to generate Java source files."
+            )
+            .with_example(
+                "```\njava_genrule {\n    name: \"example_gen\",\n    tools: [\"tool_binary\"],\n    cmd: \"$(location tool_binary) --input $(in) --output $(out)\",\n    srcs: [\"input.txt\"],\n    out: [\"Generated.java\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("java_genrule")
+    );
+    
+    docs.insert(
+        "aidl_interface".to_string(),
+        Documentation::new("Defines an AIDL interface")
+            .with_details(
+                "An aidl_interface module defines an AIDL interface and generates stubs, proxies, and headers."
+            )
+            .with_example(
+                "```\naidl_interface {\n    name: \"example_interface\",\n    srcs: [\"IExample.aidl\"],\n    stability: \"vintf\",\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("aidl_interface")
+    );
+    
+    docs.insert(
+        "android_app_import".to_string(),
+        Documentation::new("Imports a prebuilt APK")
+            .with_details(
+                "An android_app_import module imports a prebuilt APK."
+            )
+            .with_example(
+                "```\nandroid_app_import {\n    name: \"example_app\",\n    apk: \"prebuilt/example.apk\",\n    certificate: \"platform\",\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("android_app_import")
+    );
+    
+    docs.insert(
+        "java_sdk_library".to_string(),
+        Documentation::new("Builds an Android SDK library")
+            .with_details(
+                "A java_sdk_library module builds an Android SDK library with stubs for different SDK levels."
+            )
+            .with_example(
+                "```\njava_sdk_library {\n    name: \"example-sdk\",\n    srcs: [\"src/**/*.java\"],\n    api_packages: [\"com.example\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("java_sdk_library")
+    );
+    
+    docs.insert(
+        "android_test_helper_app".to_string(),
+        Documentation::new("Builds a helper app for testing")
+            .with_details(
+                "An android_test_helper_app module builds an Android app used as a helper for testing."
+            )
+            .with_example(
+                "```\nandroid_test_helper_app {\n    name: \"TestHelper\",\n    srcs: [\"src/**/*.java\"],\n    manifest: \"AndroidManifest.xml\",\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("android_test_helper_app")
+    );
+    
+    docs.insert(
+        "prebuilt_apex".to_string(),
+        Documentation::new("Imports a prebuilt APEX package")
+            .with_details(
+                "A prebuilt_apex module imports a prebuilt APEX package."
+            )
+            .with_example(
+                "```\nprebuilt_apex {\n    name: \"example.apex\",\n    src: \"prebuilt/example.apex\",\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("prebuilt_apex")
+    );
+    
+    docs.insert(
+        "cc_fuzz".to_string(),
+        Documentation::new("Builds a C/C++ fuzzer test")
+            .with_details(
+                "A cc_fuzz module builds a C/C++ fuzzer test for finding bugs through fuzzing."
+            )
+            .with_example(
+                "```\ncc_fuzz {\n    name: \"example_fuzzer\",\n    srcs: [\"example_fuzzer.cpp\"],\n    corpus: [\"corpus/*\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_fuzz")
+    );
+    
+    docs.insert(
+        "cc_benchmark".to_string(),
+        Documentation::new("Builds a C/C++ benchmark")
+            .with_details(
+                "A cc_benchmark module builds a C/C++ benchmark using the Google Benchmark library."
+            )
+            .with_example(
+                "```\ncc_benchmark {\n    name: \"example_benchmark\",\n    srcs: [\"example_benchmark.cpp\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("cc_benchmark")
+    );
+    
+    docs.insert(
+        "hidl_interface".to_string(),
+        Documentation::new("Defines a HIDL interface")
+            .with_details(
+                "A hidl_interface module defines a HIDL (Hardware Interface Definition Language) interface."
+            )
+            .with_example(
+                "```\nhidl_interface {\n    name: \"android.hardware.example@1.0\",\n    root: \"android.hardware\",\n    srcs: [\"IExample.hal\"],\n}\n```"
+            )
+            .with_version("1.0")
+            .with_compatibility("hidl_interface")
+    );
+    
     docs
 }
 
@@ -681,453 +929,160 @@ fn init_property_docs() -> HashMap<String, Documentation> {
     );
     
     // Additional properties
-
-    // cpp_std
     docs.insert(
-        "cpp_std".to_string(),
-        Documentation::new("C++ standard to use for C++ files")
+        "generate_aidl_headers".to_string(),
+        Documentation::new("Generate headers from AIDL files")
             .with_details(
-                "Specifies the C++ standard version to use when compiling C++ source files.\n\
-                \n\
-                Common values include: \"c++11\", \"c++14\", \"c++17\", \"c++20\""
+                "Determines whether to generate headers from AIDL files."
             )
             .with_example(
-                "```\ncpp_std: \"c++17\",\n```"
+                "```\ncc_library {\n    name: \"libexample\",\n    generate_aidl_headers: true,\n    aidl: {\n        export_aidl_headers: true,\n    },\n}\n```"
             )
-            .with_related(vec!["c_std"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library, cc_library_shared, cc_library_static, cc_binary")
     );
     
-    // c_std
     docs.insert(
-        "c_std".to_string(),
-        Documentation::new("C standard to use for C files")
+        "aidl".to_string(),
+        Documentation::new("AIDL-specific configuration")
             .with_details(
-                "Specifies the C standard version to use when compiling C source files.\n\
-                \n\
-                Common values include: \"c99\", \"c11\", \"c17\""
+                "Configuration options for AIDL files."
             )
             .with_example(
-                "```\nc_std: \"c11\",\n```"
+                "```\ncc_library {\n    name: \"libexample\",\n    aidl: {\n        export_aidl_headers: true,\n        local_include_dirs: [\"include\"],\n    },\n}\n```"
             )
-            .with_related(vec!["cpp_std"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library, cc_library_shared, cc_library_static, cc_binary, android_app")
     );
     
-    // sdk_version
     docs.insert(
-        "sdk_version".to_string(),
-        Documentation::new("Android SDK version to compile against")
+        "libs".to_string(),
+        Documentation::new("General libraries to link against")
             .with_details(
-                "Specifies the Android SDK version to compile Java/Kotlin modules against.\n\
-                \n\
-                For Java modules, this is required. Use \"current\" for the current platform SDK version."
+                "List of libraries to link against. This property is a catch-all for libraries that can't be classified strictly as shared or static."
             )
             .with_example(
-                "```\nsdk_version: \"current\",\n```"
+                "```\ncc_binary {\n    name: \"example\",\n    libs: [\"libexample\"],\n}\n```"
             )
-            .with_related(vec!["min_sdk_version"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_binary, cc_library, rust_binary, rust_library")
     );
     
-    // min_sdk_version
     docs.insert(
-        "min_sdk_version".to_string(),
-        Documentation::new("Minimum Android SDK version supported by this module")
+        "header_libs".to_string(),
+        Documentation::new("Header-only libraries")
             .with_details(
-                "Specifies the minimum Android SDK version that this module supports.\n\
-                \n\
-                This is used for APK targeting. If not specified, it defaults to the `sdk_version`."
+                "List of header-only libraries to include."
             )
             .with_example(
-                "```\nsdk_version: \"current\",\nmin_sdk_version: \"28\",\n```"
+                "```\ncc_library {\n    name: \"libexample\",\n    header_libs: [\"libexample_headers\"],\n}\n```"
             )
-            .with_related(vec!["sdk_version"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library, cc_library_shared, cc_library_static, cc_binary")
     );
     
-    // resource_dirs
     docs.insert(
-        "resource_dirs".to_string(),
-        Documentation::new("Directories containing Android resource files")
+        "static_executable".to_string(),
+        Documentation::new("Create a statically linked executable")
             .with_details(
-                "List of directories containing Android resources (res/ directories) to be compiled into \
-                the Android module.\n\
-                \n\
-                This property is used by android_app and android_library modules."
+                "Set to true to create a statically linked executable."
             )
             .with_example(
-                "```\nresource_dirs: [\"res\"],\n```"
+                "```\ncc_binary {\n    name: \"example\",\n    static_executable: true,\n}\n```"
             )
-            .with_related(vec!["manifest"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_binary")
     );
     
-    // manifest
     docs.insert(
-        "manifest".to_string(),
-        Documentation::new("Path to the AndroidManifest.xml file")
+        "visibility".to_string(),
+        Documentation::new("Controls which modules can depend on this module")
             .with_details(
-                "Specifies the path to the AndroidManifest.xml file for an Android module.\n\
-                \n\
-                If not specified, the build system will look for AndroidManifest.xml in the module's \
-                directory."
+                "Controls which modules can depend on this module. Can be a list of specific modules, \"//visibility:public\" for any module, or \"//visibility:private\" for only this package."
             )
             .with_example(
-                "```\nmanifest: \"AndroidManifest.xml\",\n```"
+                "```\ncc_library {\n    name: \"libexample\",\n    visibility: [\"//example/package\", \"//other/package\"],\n}\n```"
             )
-            .with_related(vec!["resource_dirs"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_library, cc_library_shared, cc_library_static, cc_binary, java_library, android_app")
     );
     
-    // certificate
     docs.insert(
-        "certificate".to_string(),
-        Documentation::new("Certificate used to sign an Android app")
+        "rustlibs".to_string(),
+        Documentation::new("Rust libraries to link against")
             .with_details(
-                "Specifies the certificate used to sign an Android application. This can be either the \
-                name of an android_app_certificate module or one of the special values \"platform\", \
-                \"shared\", \"testkey\", or \"networkstack\"."
+                "List of Rust libraries to link against."
             )
             .with_example(
-                "```\ncertificate: \"platform\",\n```"
+                "```\nrust_binary {\n    name: \"example\",\n    rustlibs: [\"libexample\"],\n}\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("rust_binary, rust_library, rust_test")
     );
     
-    // stem
     docs.insert(
-        "stem".to_string(),
-        Documentation::new("Base filename to use for the built module")
+        "proc_macros".to_string(),
+        Documentation::new("Rust procedural macros to use")
             .with_details(
-                "Overrides the default base filename (stem) for the built module.\n\
-                \n\
-                By default, the file is named after the module's `name` property, but `stem` can \
-                override this without affecting how the module is referenced by other modules."
+                "List of Rust procedural macros to use during compilation."
             )
             .with_example(
-                "```\nname: \"example\",\nstem: \"example-1.0\",\n```"
+                "```\nrust_library {\n    name: \"libexample\",\n    proc_macros: [\"libprocmacro\"],\n}\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("rust_binary, rust_library, rust_test")
     );
     
-    // system_ext_specific
     docs.insert(
-        "system_ext_specific".to_string(),
-        Documentation::new("Boolean flag to build for the system_ext partition")
+        "features".to_string(),
+        Documentation::new("Rust crate features to enable")
             .with_details(
-                "When set to true, the module is built for the system_ext partition rather than the \
-                system partition.\n\
-                \n\
-                This is mutually exclusive with `vendor` and `product_specific`."
+                "List of Rust crate features to enable during compilation."
             )
             .with_example(
-                "```\nsystem_ext_specific: true,\n```"
+                "```\nrust_library {\n    name: \"libexample\",\n    features: [\"feature1\", \"feature2\"],\n}\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("rust_binary, rust_library, rust_test")
     );
     
-    // product_specific
     docs.insert(
-        "product_specific".to_string(),
-        Documentation::new("Boolean flag to build for the product partition")
+        "test_suites".to_string(),
+        Documentation::new("Test suites this test belongs to")
             .with_details(
-                "When set to true, the module is built for the product partition rather than the \
-                system partition.\n\
-                \n\
-                This is mutually exclusive with `vendor` and `system_ext_specific`."
+                "List of test suites this test belongs to."
             )
             .with_example(
-                "```\nproduct_specific: true,\n```"
+                "```\ncc_test {\n    name: \"example_test\",\n    test_suites: [\"general-tests\"],\n}\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_test, java_test, rust_test")
     );
     
-    // whole_static_libs
     docs.insert(
-        "whole_static_libs".to_string(),
-        Documentation::new("Static libraries to link in their entirety")
+        "dist".to_string(),
+        Documentation::new("Distribution configuration")
             .with_details(
-                "Similar to static_libs, but forces the linker to include all object files from the \
-                listed libraries, even those that don't resolve undefined symbols.\n\
-                \n\
-                This is useful when the static library has crucial initialization code that might not \
-                be directly referenced."
+                "Configuration for distributing the module."
             )
             .with_example(
-                "```\nwhole_static_libs: [\"libexample_static\"],\n```"
+                "```\ncc_binary {\n    name: \"example\",\n    dist: {\n        targets: [\"dist_target\"],\n        dest: \"example.bin\",\n    },\n}\n```"
             )
-            .with_related(vec!["static_libs", "shared_libs"])
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("cc_binary, java_binary, android_app")
     );
     
-    // rtti
     docs.insert(
-        "rtti".to_string(),
-        Documentation::new("Boolean flag to enable C++ runtime type information")
+        "privileged".to_string(),
+        Documentation::new("Mark app as privileged")
             .with_details(
-                "Enables or disables C++ runtime type information (RTTI) support. When not specified, \
-                RTTI is disabled by default in Android.\n\
-                \n\
-                Setting this to true adds the -frtti compiler flag."
+                "Set to true to mark the app as privileged. Privileged apps are installed in /system/priv-app."
             )
             .with_example(
-                "```\nrtti: true,\n```"
-            )
-            .with_related(vec!["cpp_std"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // stl
-    docs.insert(
-        "stl".to_string(),
-        Documentation::new("Specifies which C++ Standard Library implementation to use")
-            .with_details(
-                "Specifies which C++ Standard Library implementation to use for this module.\n\
-                \n\
-                Valid values include \"libc++\", \"libc++_static\", and \"none\". The default is \"libc++\"."
-            )
-            .with_example(
-                "```\nstl: \"libc++_static\",\n```"
-            )
-            .with_related(vec!["cpp_std"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // sanitize
-    docs.insert(
-        "sanitize".to_string(),
-        Documentation::new("Configures compiler sanitizers for detecting runtime issues")
-            .with_details(
-                "Configures compiler sanitizers (like Address Sanitizer) to detect memory and other errors \
-                at runtime.\n\
-                \n\
-                Can include properties like `address`, `hwaddress`, `undefined`, etc."
-            )
-            .with_example(
-                "```\nsanitize: {\n    address: true,\n    undefined: true,\n},\n```"
+                "```\nandroid_app {\n    name: \"example_app\",\n    privileged: true,\n}\n```"
             )
             .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // apex_available
-    docs.insert(
-        "apex_available".to_string(),
-        Documentation::new("Specifies which APEX packages this module can be included in")
-            .with_details(
-                "Specifies which APEX packages this module can be included in. By default, modules \
-                are not available to be included in APEX packages.\n\
-                \n\
-                Special values include \"//apex_available:platform\" (the module can be installed to /system) \
-                and \"//apex_available:anyapex\" (the module can be included in any APEX)."
-            )
-            .with_example(
-                "```\napex_available: [\n    \"//apex_available:platform\",\n    \"com.android.media\",\n],\n```"
-            )
-            .with_related(vec!["apex"])
-            .with_version("1.0")
-            .with_compatibility("cc_library, apex")
-    );
-    
-    // java_resources
-    docs.insert(
-        "java_resources".to_string(),
-        Documentation::new("Files to include in the JAR as resources")
-            .with_details(
-                "Lists files to be included in a JAR file as resources. These files will be accessible via \
-                `Class.getResource()` or `ClassLoader.getResource()` at runtime."
-            )
-            .with_example(
-                "```\njava_resources: [\n    \"res/values.xml\",\n    \"config/*.json\",\n],\n```"
-            )
-            .with_related(vec!["resource_dirs", "java_resource_dirs"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // java_resource_dirs
-    docs.insert(
-        "java_resource_dirs".to_string(),
-        Documentation::new("Directories to include in the JAR as resources")
-            .with_details(
-                "Lists directories whose contents will be included in the JAR file as resources. All files \
-                in these directories will be accessible via `Class.getResource()` or `ClassLoader.getResource()` \
-                at runtime."
-            )
-            .with_example(
-                "```\njava_resource_dirs: [\"resources\"],\n```"
-            )
-            .with_related(vec!["java_resources", "resource_dirs"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // proto
-    docs.insert(
-        "proto".to_string(),
-        Documentation::new("Specifies protobuf configuration")
-            .with_details(
-                "Contains configuration for protobuf compilation, including source file location \
-                and compilation options. Used to generate Java or C++ code from .proto files."
-            )
-            .with_example(
-                "```\nproto: {\n    type: \"lite\",\n    include_dirs: [\"external/protobuf/src\"],\n},\n```"
-            )
-            .with_related(vec!["srcs"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // optimize
-    docs.insert(
-        "optimize".to_string(),
-        Documentation::new("Optimization flags for compilation")
-            .with_details(
-                "Controls the optimization level for C/C++ compilation. Common values include \
-                `flags: [\"-O2\", \"-O3\"]` for high optimization, or `enabled: false` to disable optimization."
-            )
-            .with_example(
-                "```\noptimize: {\n    enabled: true,\n    flags: [\"-O2\"],\n},\n```"
-            )
-            .with_related(vec!["cflags"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // tidy
-    docs.insert(
-        "tidy".to_string(),
-        Documentation::new("Controls clang-tidy checking for C/C++ modules")
-            .with_details(
-                "The tidy property configures clang-tidy static analysis for C/C++ modules. \
-                It can be disabled entirely or configured with specific checks and flags."
-            )
-            .with_example(
-                "```\ntidy: {\n    enabled: true,\n    checks: [\n        \"-*\",\n        \"android-*\",\n        \"cert-*\",\n    ],\n},\n```"
-            )
-            .with_related(vec!["cflags"])
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // strip
-    docs.insert(
-        "strip".to_string(),
-        Documentation::new("Controls symbol stripping in native binaries")
-            .with_details(
-                "The strip property controls how symbols are stripped from native binaries to reduce size. \
-                Common values include `none` (no stripping), `all` (maximum stripping), or `keep_symbols` \
-                (strip debug info but keep symbols)."
-            )
-            .with_example(
-                "```\nstrip: {\n    keep_symbols: true,\n},\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // required
-    docs.insert(
-        "required".to_string(),
-        Documentation::new("List of modules that must be installed with this module")
-            .with_details(
-                "When a module with required modules is installed, all of the required modules will \
-                be installed as well, even if they would not normally be installed."
-            )
-            .with_example(
-                "```\nrequired: [\n    \"required_module1\",\n    \"required_module2\",\n],\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // init_rc
-    docs.insert(
-        "init_rc".to_string(),
-        Documentation::new("List of init.rc files for this module")
-            .with_details(
-                "List of init.rc files to be installed with this module. Init.rc files are used to configure \
-                services and perform other initialization tasks at boot time."
-            )
-            .with_example(
-                "```\ninit_rc: [\"my_service.rc\"],\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // vintf_fragments
-    docs.insert(
-        "vintf_fragments".to_string(),
-        Documentation::new("List of VINTF manifest fragments for this module")
-            .with_details(
-                "List of VINTF manifest fragments to be installed with this module. VINTF (Vendor Interface) \
-                manifest fragments define HAL (Hardware Abstraction Layer) interfaces provided by a HAL module."
-            )
-            .with_example(
-                "```\nvintf_fragments: [\"manifest.xml\"],\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // native_coverage
-    docs.insert(
-        "native_coverage".to_string(),
-        Documentation::new("Boolean flag to enable code coverage for native code")
-            .with_details(
-                "When set to true, the module will be built with code coverage instrumentation \
-                for native code. This is used for measuring test coverage."
-            )
-            .with_example(
-                "```\nnative_coverage: true,\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // coverage
-    docs.insert(
-        "coverage".to_string(),
-        Documentation::new("Boolean flag to enable code coverage for Java code")
-            .with_details(
-                "When set to true, the module will be built with code coverage instrumentation \
-                for Java code. This is used for measuring test coverage."
-            )
-            .with_example(
-                "```\ncoverage: true,\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
-    );
-    
-    // owner
-    docs.insert(
-        "owner".to_string(),
-        Documentation::new("Specifies the owner of this module")
-            .with_details(
-                "The owner property specifies the group or entity responsible for this module. \
-                This is used for support purposes and to generate ownership documentation."
-            )
-            .with_example(
-                "```\nowner: \"MyTeam\",\n```"
-            )
-            .with_version("1.0")
-            .with_compatibility("cc_library_shared, cc_library_static, cc_library, android_app, java_library, android_library, cc_test, cc_defaults, filegroup, apex, android_app_certificate, sh_binary, cc_genrule, genrule, java_test, java_defaults, soong_namespace, java_library_static, python_binary_host, python_library_host, android_test, bazel_module")
+            .with_compatibility("android_app, android_app_import")
     );
     
     docs

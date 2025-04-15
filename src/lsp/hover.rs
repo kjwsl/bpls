@@ -143,8 +143,23 @@ impl HoverProvider for Backend {
                 content.push_str(&format!("**Since:** Android {}\n\n", version));
             }
             
-            if let Some(compatibility) = &doc_info.compatibility {
-                content.push_str(&format!("**Compatible with:** {}\n\n", compatibility));
+            // Show compatible properties
+            content.push_str("## Compatible Properties\n\n");
+            let mut compatible_props = Vec::new();
+            for prop_name in &self.property_names {
+                if let Some(prop_doc) = get_property_doc(prop_name) {
+                    if let Some(compatibility) = &prop_doc.compatibility {
+                        if compatibility.split(", ").any(|m| m == name) {
+                            compatible_props.push(format!("- `{}`: {}", prop_name, prop_doc.short_desc));
+                        }
+                    }
+                }
+            }
+            if !compatible_props.is_empty() {
+                content.push_str(&compatible_props.join("\n"));
+                content.push_str("\n\n");
+            } else {
+                content.push_str("No documented properties available.\n\n");
             }
             
             if !doc_info.related.is_empty() {
