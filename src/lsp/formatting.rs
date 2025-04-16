@@ -53,7 +53,7 @@ impl DocumentFormattingProvider for Backend {
             let trimmed = line.trim();
             
             // Decrease indent for closing braces
-            if trimmed.starts_with('}') {
+            if trimmed.starts_with('}') || trimmed.starts_with(']') {
                 indent_level = indent_level.saturating_sub(1);
             }
             
@@ -70,7 +70,7 @@ impl DocumentFormattingProvider for Backend {
             }
             
             // Increase indent after opening braces
-            if trimmed.ends_with('{') {
+            if trimmed.ends_with('{') || trimmed.ends_with('[') {
                 indent_level += 1;
             }
         }
